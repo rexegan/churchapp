@@ -1377,6 +1377,131 @@ function LGTeachingTab({ group }) {
 }
 
 // ── Life Groups View ──────────────────────────────────────────────────────────
+// ── LG Export (pull member lists with chosen fields) ─────────────────────────
+const EXPORT_FIELDS = [
+  { key: "email",      label: "Email" },
+  { key: "phone",      label: "Phone" },
+  { key: "address",    label: "Address" },
+  { key: "birthday",   label: "Birthday" },
+  { key: "joined",     label: "Joined" },
+  { key: "attendance", label: "Attendance %" },
+  { key: "lastContact",label: "Last Contact" },
+];
+const EXPORT_PRESETS = {
+  "Names Only":                   [],
+  "Names + Emails":               ["email"],
+  "Names + Emails + Phones":      ["email", "phone"],
+  "Names + Phones":               ["phone"],
+  "Contact Sheet (Email, Phone, Address)": ["email", "phone", "address"],
+  "Full Details":                 EXPORT_FIELDS.map(f => f.key),
+};
+
+function LGExportTab({ group }) {
+  const [extras] = useStored("cos2-people", {});
+  const [fields, setFields] = useState(["email", "phone"]);
+  const [preset, setPreset] = useState("Names + Emails + Phones");
+  const [copied, setCopied] = useState(false);
+
+  const byLast = (a, b) => a.name.split(" ").slice(-1)[0].localeCompare(b.name.split(" ").slice(-1)[0]) || a.name.localeCompare(b.name);
+  const members = [...group.members].sort(byLast);
+
+  const valueFor = (m, key) => {
+    const ex = extras[(m.name || "").toLowerCase()] || {};
+    switch (key) {
+      case "email":       return ex.email || m.email || "";
+      case "phone":       return fmtPhone(ex.cell || m.phone || "");
+      case "address":     return ex.address || "";
+      case "birthday":    return ex.birthday ? fmtDate(ex.birthday) : "";
+      case "joined":      return fmtDate(m.joined);
+      case "attendance":  { const a = LG_ATTENDANCE[String(m.id)]; return a ? a.pct + "%" : (m.attendance != null ? m.attendance + "%" : ""); }
+      case "lastContact": return fmtDate(m.lastContact);
+      default:            return "";
+    }
+  };
+
+  const cols = ["Name", ...EXPORT_FIELDS.filter(f => fields.includes(f.key)).map(f => f.label)];
+  const rows = members.map(m => [m.name, ...EXPORT_FIELDS.filter(f => fields.includes(f.key)).map(f => valueFor(m, f.key))]);
+
+  function applyPreset(name) {
+    setPreset(name);
+    if (EXPORT_PRESETS[name]) setFields(EXPORT_PRESETS[name]);
+  }
+  function toggleField(key) {
+    setFields(f => f.includes(key) ? f.filter(x => x !== key) : [...f, key]);
+    setPreset("Custom");
+  }
+  function copyList() {
+    const text = [cols.join("\t"), ...rows.map(r => r.join("\t"))].join("\n");
+    navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+  }
+  function downloadCSV() {
+    const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const csv = [cols.map(esc).join(","), ...rows.map(r => r.map(esc).join(","))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = group.name.replace(/\s+/g, "-").toLowerCase() + "-" + (preset === "Custom" ? "list" : preset.replace(/\s+/g, "-").toLowerCase()) + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "14px 18px", display: "flex", gap: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
+        <div style={{ minWidth: 260 }}>
+          <Sel label="What do you want to pull?" value={preset} onChange={e => applyPreset(e.target.value)}>
+            {Object.keys(EXPORT_PRESETS).map(p => <option key={p}>{p}</option>)}
+            <option>Custom</option>
+          </Sel>
+        </div>
+        <div style={{ flex: 1, minWidth: 280 }}>
+          <Field label="Fields (click to add or remove — Name is always included)">
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <span style={{ background: C.accent, color: "#fff", borderRadius: 7, padding: "6px 12px", fontSize: 12.5, fontWeight: 600 }}>✓ Name</span>
+              {EXPORT_FIELDS.map(f => {
+                const on = fields.includes(f.key);
+                return (
+                  <button key={f.key} onClick={() => toggleField(f.key)}
+                    style={{ background: on ? C.accent : C.bg, color: on ? "#fff" : C.muted, border: `1px solid ${on ? C.accent : C.border}`, borderRadius: 7, padding: "6px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
+                    {on ? "✓ " : ""}{f.label}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Btn small outline color={C.accent} onClick={copyList}>{copied ? "✓ Copied" : "Copy List"}</Btn>
+          <Btn small onClick={downloadCSV}>Download CSV</Btn>
+        </div>
+      </div>
+
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden" }}>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <thead>
+              <tr style={{ background: C.accent }}>
+                {cols.map(c => <th key={c} style={{ textAlign: "left", padding: "9px 14px", color: "#fff", fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", whiteSpace: "nowrap" }}>{c}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i} style={{ background: i % 2 ? C.bg : C.card, borderTop: `1px solid ${C.border}` }}>
+                  {r.map((v, j) => (
+                    <td key={j} style={{ padding: "7px 14px", color: v ? C.text : C.muted, whiteSpace: "nowrap" }}>
+                      {j === 0 ? <PName name={v} style={{ fontWeight: 600 }} /> : (v || "—")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ padding: "8px 14px", fontSize: 12, color: C.muted, borderTop: `1px solid ${C.border}` }}>{rows.length} members · Copy List pastes straight into Excel, Sheets, or an email</div>
+      </div>
+    </div>
+  );
+}
+
 function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
   const [selectedGroup, setSelectedGroup] = useState(lifeGroups.find(g => g.name === "Russell LifeGroup")?.id ?? lifeGroups[0]?.id ?? null);
   const [lgTab, setLgTab] = useState("quick view");  // quick view | lg today | roster | joined us | follow-up | prayer | events | teaching | attendance | meetings
@@ -1454,8 +1579,8 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
             {/* Sub-tabs */}
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {(hasTracking
-                ? ["quick view","lg today","deep dive","roster","joined us","follow-up","prayer","events","teaching","attendance","meetings"]
-                : ["roster","events","teaching"]
+                ? ["quick view","lg today","deep dive","roster","list pull","joined us","follow-up","prayer","events","teaching","attendance","meetings"]
+                : ["roster","list pull","events","teaching"]
               ).map(t => (
                 <button key={t} onClick={() => setLgTab(t)} style={{ background: lgTab===t?C.accent:C.card, color: lgTab===t?"#fff":C.muted, border: `1px solid ${lgTab===t?C.accent:C.border}`, borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t.startsWith("lg ") ? "LG" + t.slice(2) : t}</button>
               ))}
@@ -1468,6 +1593,8 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
             {lgTab === "lg today" && hasTracking && <LGTodayTab group={group} />}
 
             {lgTab === "deep dive" && hasTracking && <LGDeepDiveTab group={group} />}
+
+            {lgTab === "list pull" && <LGExportTab group={group} />}
 
             {/* ── Joined Us tab ── */}
             {lgTab === "joined us" && <LGJoinedUsTab group={group} />}
