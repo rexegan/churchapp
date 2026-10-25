@@ -1819,23 +1819,6 @@ const MINISTRY_AREAS = [
     ],
   },
   {
-    id: "college", name: "Young Adults", icon: "🎓", color: "#2c5282",
-    leader: "Robert Garcia", meets: "Thursdays · 7:00 PM · The Loft",
-    members: 48, volunteers: 8,
-    description: "Ages 18–25 — students, young professionals, and singles.",
-    overseer: "Dr. Travis Dickinson",
-    memberList: ["Caleb Abbott", "Nina Ashby", "Gavin Barrett", "Faith Bowden", "Anna Crane", "Ethan Duffield", "Anna Eastman", "Kara Eastman", "Mason Ellison", "Noah Fleming", "Kyle Gentry", "Owen Gentry", "Sadie Gentry", "Grace Hargrove", "Reese Hargrove", "Hope Hollis", "Levi Hollis", "Daisy Ingram", "Mia Irwin", "Hope Irwin", "Sadie Jarvis", "Violet Judd", "Jade Judd", "Wade Judd", "Gavin Keller", "Wyatt Kemp", "Jonah Mabry", "Kara Mabry", "Faith Mabry", "Jonah Nix", "Willa Nix", "Xander Nix", "Bella Norwood", "Ruth Norwood", "Caleb Orr", "Willa Orr", "Wade Pearce", "Peyton Pratt", "Willa Rafferty", "Bella Rhodes", "Seth Rhodes", "Wade Slater", "Noah Tate", "Tobias Thorne", "Abby Upton", "Vera Vick", "Mason Yancey", "Noah Zink"],
-    volunteerList: ["Vera Barrett", "Blake Gentry", "Xander Goss", "Daisy Hollis", "Olive Keller", "Jonah Nix", "Kyle Sperry", "Wyatt Zeller"],
-    people: [
-    ],
-    resources: [
-      { name: "The Loft", detail: "Dedicated space · coffee bar" },
-      { name: "Campus Outreach Kit", detail: "TCU / UTA / Tarleton materials" },
-      { name: "Spring Retreat Fund", detail: "$4,500 reserved" },
-      { name: "Annual Budget", detail: "$8,000 · $4,700 used" },
-    ],
-  },
-  {
     id: "high", name: "High School", icon: "🏈", color: "#7c3aed", parent: "Student Ministry",
     leader: "Josh Turner", meets: "Wednesdays · 6:30 PM · Student Building",
     members: 52, volunteers: 10,
@@ -1925,6 +1908,23 @@ const MINISTRY_AREAS = [
       { name: "Background Checks", detail: "18 of 18 current" },
       { name: "Supplies Inventory", detail: "Restocked monthly" },
       { name: "Annual Budget", detail: "$5,000 · $2,600 used" },
+    ],
+  },
+  {
+    id: "college", name: "Young Adults", icon: "🎓", color: "#2c5282",
+    leader: "Robert Garcia", meets: "Thursdays · 7:00 PM · The Loft",
+    members: 48, volunteers: 8,
+    description: "Ages 18–25 — students, young professionals, and singles.",
+    overseer: "Dr. Travis Dickinson",
+    memberList: ["Caleb Abbott", "Nina Ashby", "Gavin Barrett", "Faith Bowden", "Anna Crane", "Ethan Duffield", "Anna Eastman", "Kara Eastman", "Mason Ellison", "Noah Fleming", "Kyle Gentry", "Owen Gentry", "Sadie Gentry", "Grace Hargrove", "Reese Hargrove", "Hope Hollis", "Levi Hollis", "Daisy Ingram", "Mia Irwin", "Hope Irwin", "Sadie Jarvis", "Violet Judd", "Jade Judd", "Wade Judd", "Gavin Keller", "Wyatt Kemp", "Jonah Mabry", "Kara Mabry", "Faith Mabry", "Jonah Nix", "Willa Nix", "Xander Nix", "Bella Norwood", "Ruth Norwood", "Caleb Orr", "Willa Orr", "Wade Pearce", "Peyton Pratt", "Willa Rafferty", "Bella Rhodes", "Seth Rhodes", "Wade Slater", "Noah Tate", "Tobias Thorne", "Abby Upton", "Vera Vick", "Mason Yancey", "Noah Zink"],
+    volunteerList: ["Vera Barrett", "Blake Gentry", "Xander Goss", "Daisy Hollis", "Olive Keller", "Jonah Nix", "Kyle Sperry", "Wyatt Zeller"],
+    people: [
+    ],
+    resources: [
+      { name: "The Loft", detail: "Dedicated space · coffee bar" },
+      { name: "Campus Outreach Kit", detail: "TCU / UTA / Tarleton materials" },
+      { name: "Spring Retreat Fund", detail: "$4,500 reserved" },
+      { name: "Annual Budget", detail: "$8,000 · $4,700 used" },
     ],
   },
 ];
