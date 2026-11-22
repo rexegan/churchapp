@@ -279,7 +279,7 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
       </div>
 
       {/* Upcoming events + Prayer needs — the heart of the view */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
           <h3 style={{ fontWeight: 600, color: C.text, marginBottom: 14, fontSize: 16 }}>Upcoming Events ({upcoming.length})</h3>
           {upcoming.length === 0 && <p style={{ color: C.muted, fontSize: 13 }}>No upcoming events.</p>}
@@ -711,7 +711,7 @@ function LGQuickView({ group, prayerRequests, meetings, onNavigate }) {
           </div>
         ))}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 18 }}>
           <div style={{ fontWeight: 800, color: C.text, marginBottom: 12, fontSize: 14 }}>Meetings — Last {LOOKBACKS.find(l => l.days === lookback)?.label}</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 320, overflowY: "auto" }}>
@@ -821,7 +821,7 @@ function LGDeepDiveTab({ group }) {
       </div>
 
       {/* All five lists side by side */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 10, alignItems: "start" }}>
+      <div className="np-5col" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 10, alignItems: "start" }}>
         <Col label="Here Today"          color={C.green} list={here}               check   empty="No one marked yet" />
         <Col label="Not Here Today"      color={C.red}   list={notHere}            empty="Everyone is here!" />
         <Col label="Consistently Here"   color={C.green} list={consistentlyHere} />
@@ -1627,7 +1627,7 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
                     </Sel>
                   )}
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
+                <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
                   {getMembers().map(m => {
                     const att = LG_ATTENDANCE[String(m.id)];
                     const risk = att && att.consecAbsent >= 3;
@@ -2930,7 +2930,7 @@ const isElderPerson = p => {
 };
 
 // ── Root ──────────────────────────────────────────────────────────────────────
-export default function ChurchOS() {
+export default function NorthPointeApp() {
   const [storedTab,     setTab]           = useStored("cos2-tab",           "dashboard");
   const tab = TABS.some(t => t.id === storedTab) ? storedTab : "dashboard"; // migrate away from removed tab ids
   const [staff,         setStaff]         = useStored("cos2-staff-v3",      SEED_STAFF);
@@ -2987,14 +2987,14 @@ export default function ChurchOS() {
 
   return (
     <PersonCtx.Provider value={setPersonName}>
-    <div style={{ display: "flex", minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "'Inter','Segoe UI',system-ui,sans-serif" }}>
+    <div className="np-shell" style={{ display: "flex", minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "'Inter','Segoe UI',system-ui,sans-serif" }}>
       {personName && (
         <PersonCardModal name={personName} lifeGroups={lifeGroups} staff={staff} deacons={deaconsDir}
           extras={peopleExtras} onSaveExtras={(k, v) => setPeopleExtras(p => ({ ...p, [k]: v }))}
           onClose={() => setPersonName(null)} />
       )}
-      <aside style={{ width: open ? 240 : 64, background: C.surface, borderRight: `1px solid ${C.border}`, display: "flex", flexDirection: "column", transition: "width .22s", flexShrink: 0, position: "sticky", top: 0, height: "100vh", overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ padding: "16px 14px", borderBottom: `1px solid ${C.border}`, minHeight: 58, display: "flex", alignItems: "center", gap: 10 }}>
+      <aside className="np-sidebar" style={{ width: open ? 240 : 64, background: C.surface, borderRight: `1px solid ${C.border}`, display: "flex", flexDirection: "column", transition: "width .22s", flexShrink: 0, position: "sticky", top: 0, height: "100vh", overflowY: "auto", overflowX: "hidden" }}>
+        <div className="np-brand" style={{ padding: "16px 14px", borderBottom: `1px solid ${C.border}`, minHeight: 58, display: "flex", alignItems: "center", gap: 10 }}>
           <svg width="30" height="30" viewBox="0 0 32 32" style={{ flexShrink: 0 }}>
             <rect width="32" height="32" rx="7" fill={C.accent} />
             <path d="M16 6 L21.5 22 L16 18.5 L10.5 22 Z" fill="#ffffff" />
@@ -3006,7 +3006,7 @@ export default function ChurchOS() {
             </div>
           )}
         </div>
-        <nav style={{ flex: 1, padding: "12px 8px" }}>
+        <nav className="np-nav" style={{ flex: 1, padding: "12px 8px" }}>
           {TABS.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)} style={{ display: "flex", alignItems: "center", gap: 11, width: "100%", padding: "8px 11px", marginBottom: 2, borderRadius: 7, border: "none", cursor: "pointer", background: tab === t.id ? C.accent + "12" : "transparent", color: tab === t.id ? C.accent : C.dim, fontWeight: tab === t.id ? 600 : 500, fontSize: 14.5, textAlign: "left" }}>
               <span style={{ flexShrink: 0, display: "flex" }}><Icon glyph={t.icon} size={19} /></span>
@@ -3014,11 +3014,11 @@ export default function ChurchOS() {
             </button>
           ))}
         </nav>
-        <button onClick={() => setOpen(o => !o)} style={{ margin: "10px 8px", padding: "8px 11px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, color: C.muted, cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: open ? "flex-end" : "center" }}>
+        <button className="np-collapse" onClick={() => setOpen(o => !o)} style={{ margin: "10px 8px", padding: "8px 11px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, color: C.muted, cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: open ? "flex-end" : "center" }}>
           {open ? "◀" : "▶"}
         </button>
       </aside>
-      <main style={{ flex: 1, padding: "28px 32px", overflowY: "auto" }}>
+      <main className="np-main" style={{ flex: 1, padding: "28px 32px", overflowY: "auto", minWidth: 0 }}>
         {tab === "dashboard" && <Dashboard staff={staff} ministries={ministries} transactions={transactions} events={events} campaigns={campaigns} prayerRequests={prayerRequests} lifeGroups={lifeGroups} setTab={setTab} />}
         {tab === "admin"     && <Administrative events={events} setEvents={setEvents} />}
         {tab === "lifegroups" && <LifeGroupsPage lifeGroups={lifeGroups} prayerRequests={prayerRequests} setPrayerRequests={setPrayerRequests} />}
@@ -3040,6 +3040,34 @@ export default function ChurchOS() {
         ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 99px; }
         button:hover { opacity: .88; }
         .pname:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+        /* ── Mobile ── */
+        @media (max-width: 768px) {
+          .np-shell { flex-direction: column !important; }
+          .np-sidebar {
+            position: static !important; width: 100% !important; height: auto !important;
+            flex-direction: column !important; border-right: none !important;
+            border-bottom: 1px solid ${C.border}; overflow: visible !important;
+          }
+          .np-brand { min-height: 0 !important; padding: 12px 14px 8px !important; border-bottom: none !important; justify-content: center; }
+          .np-nav {
+            display: flex !important; flex-direction: row !important; gap: 4px;
+            padding: 0 10px 10px !important; overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch; scrollbar-width: none;
+          }
+          .np-nav::-webkit-scrollbar { display: none; }
+          .np-nav button {
+            width: auto !important; flex: 0 0 auto; margin-bottom: 0 !important;
+            white-space: nowrap; padding: 8px 12px !important; font-size: 13.5px !important;
+          }
+          .np-nav button span { display: inline !important; }
+          .np-collapse { display: none !important; }
+          .np-main { padding: 16px 12px !important; }
+          .np-2col { grid-template-columns: 1fr !important; }
+          .np-5col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+          h1 { font-size: 20px !important; }
+          input, select, textarea, button { font-size: 16px; } /* stops iOS zoom-on-focus */
+        }
       `}</style>
     </div>
     </PersonCtx.Provider>
