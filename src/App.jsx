@@ -3,7 +3,7 @@ import {
   SEED_STAFF, SEED_MINISTRIES, SEED_LIFE_GROUPS,
   SEED_PRAYER, SEED_EVENTS, SEED_TRANSACTIONS,
   SEED_CAMPAIGNS, SEED_ANNOUNCEMENTS, BUDGETS,
-  LG_MEETINGS, LG_ATTENDANCE
+  LG_MEETINGS, LG_ATTENDANCE, MINISTRY_ROSTERS
 } from "./data.js";
 
 // ── Persistent storage hook ───────────────────────────────────────────────────
@@ -695,7 +695,7 @@ function LGQuickView({ group, prayerRequests, meetings, onNavigate }) {
         {[
           ["👥","Members",group.members.length,C.accent,"deep dive"],
           ["📊","Avg Attend.",avgPct+"%",attColor(avgPct),"deep dive"],
-          ["🚨","At Risk",atRisk,C.red,"deep dive"],
+          ["🚨","Follow-Up Needed",atRisk,C.red,"deep dive"],
           ["⭐","Consistent",consistent,C.gold,"deep dive"],
           ["🙏","Prayer",groupPrayers.length,C.purple,"prayer"],
           ["📅","Meetings",windowMeetings.length,C.accent2,"meetings"],
@@ -1542,7 +1542,7 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 14 }}>
         <StatCard icon="⛪" label="Groups"       value={lifeGroups.length}   color={C.accent}  onClick={() => setLgTab("roster")} />
         <StatCard icon="👥" label="Total Members" value={totalMembers}         color={C.green}   onClick={() => setLgTab("roster")} />
-        {hasTracking && <StatCard icon="🚨" label="At Risk (3+ wk)" value={lifeGroups.find(g=>g.id===1)?.members.filter(m => (LG_ATTENDANCE[String(m.id)]?.consecAbsent||0) >= 3).length || 0} color={C.red} onClick={() => setLgTab("deep dive")} />}
+        {hasTracking && <StatCard icon="🚨" label="Follow-Up Needed" value={lifeGroups.find(g=>g.id===1)?.members.filter(m => (LG_ATTENDANCE[String(m.id)]?.consecAbsent||0) >= 3).length || 0} color={C.red} onClick={() => setLgTab("deep dive")} />}
         {hasTracking && <StatCard icon="⭐" label="Consistent" value={lifeGroups.find(g=>g.id===1)?.members.filter(m => (LG_ATTENDANCE[String(m.id)]?.pct||0) >= 90).length || 0} color={C.gold} onClick={() => setLgTab("deep dive")} />}
       </div>
 
@@ -1931,7 +1931,8 @@ const MINISTRY_AREAS = [
 
 function AreaBreakout({ area }) {
   const [showList, setShowList] = useState(null); // "members" | "volunteers" | null
-  const memberList = area.memberList || [];
+  const roster = MINISTRY_ROSTERS[area.id] || null;
+  const memberList = roster || area.memberList || [];
   const volunteerList = area.volunteerList || [];
 
   return (
@@ -1972,12 +1973,17 @@ function AreaBreakout({ area }) {
           <div style={{ fontSize: 13, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 12 }}>
             {area.name} — {showList === "members" ? "Members" : "Volunteers"} ({(showList === "members" ? memberList : volunteerList).length})
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 5, maxHeight: 360, overflowY: "auto" }}>
-            {(showList === "members" ? memberList : volunteerList).map(n => (
-              <div key={n} style={{ padding: "5px 10px", background: C.bg, borderRadius: 7, border: `1px solid ${C.border}`, fontSize: 13, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                <PName name={n} />
-              </div>
-            ))}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 5, maxHeight: 420, overflowY: "auto" }}>
+            {(showList === "members" ? memberList : volunteerList).map(n => {
+              const isObj = typeof n === "object";
+              const nm = isObj ? n.name : n;
+              return (
+                <div key={nm} style={{ padding: "5px 10px", background: C.bg, borderRadius: 7, border: `1px solid ${C.border}`, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><PName name={nm} /></div>
+                  {isObj && n.grade && <div style={{ fontSize: 11, color: C.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n.grade}</div>}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -2812,10 +2818,15 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
     if (hit) { ministryRole = hit.role; ministryArea = a.name; break; }
     if (norm(a.leader) === key) { ministryRole = "Leader"; ministryArea = a.name; }
   }
+  let studentHit = null, studentArea = null;
+  for (const [aid, label] of [["high", "High School"], ["middle", "Middle School"], ["college", "Young Adults"]]) {
+    const hit = (MINISTRY_ROSTERS[aid] || []).find(p => norm(p.name) === key);
+    if (hit) { studentHit = hit; studentArea = label; break; }
+  }
   const att = lgMember ? LG_ATTENDANCE[String(lgMember.id)] : null;
 
-  const cell    = extra.cell    || lgMember?.phone || staffHit?.phone || deaconHit?.phone || "";
-  const email   = extra.email   || lgMember?.email || staffHit?.email || deaconHit?.email || "";
+  const cell    = extra.cell    || lgMember?.phone || staffHit?.phone || deaconHit?.phone || studentHit?.phone || "";
+  const email   = extra.email   || lgMember?.email || staffHit?.email || deaconHit?.email || studentHit?.email || "";
   const initials = name.split(" ").filter(w => w[0] && w[0] === w[0].toUpperCase()).map(w => w[0]).slice(0, 2).join("") || name.slice(0, 2).toUpperCase();
 
   function save() { onSaveExtras(key, form); setEditing(false); }
@@ -2841,7 +2852,8 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
               {deaconHit && <Badge label={"Deacon · Team " + deaconHit.team + (deaconHit.lead ? " Lead" : "")} color={C.gold} />}
               {lgGroup   && <Badge label={lgGroup.name} color={C.green} />}
               {ministryRole && <Badge label={ministryArea + " · " + ministryRole} color={C.purple} />}
-              {!staffHit && !deaconHit && !lgGroup && !ministryRole && <Badge label="Guest / Friend" color={C.muted} />}
+              {studentHit && <Badge label={studentArea} color={C.green} />}
+              {!staffHit && !deaconHit && !lgGroup && !ministryRole && !studentHit && <Badge label="Guest / Friend" color={C.muted} />}
             </div>
           </div>
           <button onClick={onClose} style={{ background: "none", border: "none", color: C.muted, fontSize: 20, cursor: "pointer", alignSelf: "flex-start" }}>×</button>
@@ -2853,13 +2865,15 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
               <Sect t="Contact" />
               <Row label="Cell"  value={fmtPhone(cell)} />
               <Row label="Email" value={email} />
-              <Row label="Address" value={extra.address} />
+              <Row label="Address" value={extra.address || studentHit?.address} />
 
               <Sect t="Personal" />
-              <Row label="Birthday" value={extra.birthday ? fmtDate(extra.birthday) : ""} />
+              <Row label="Birthday" value={extra.birthday ? fmtDate(extra.birthday) : (studentHit?.birthday ? fmtDate(studentHit.birthday) : "")} />
               <Row label="Spouse"   value={extra.spouse} />
               <Row label="Children" value={extra.children} />
               <Row label="Anniversary" value={extra.anniversary ? fmtDate(extra.anniversary) : ""} />
+              {studentHit?.grade && <Row label={studentArea === "Young Adults" ? "School / Work" : "School / Grade"} value={studentHit.grade} />}
+              {studentHit?.parents && <Row label="Parents" value={studentHit.parents} />}
 
               <Sect t="Church" />
               <Row label="Joined Church" value={extra.joinedChurch ? fmtDate(extra.joinedChurch) : (staffHit ? "Staff since " + fmtDate(staffHit.startDate) : "")} />
