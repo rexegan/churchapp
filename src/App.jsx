@@ -3,7 +3,8 @@ import {
   SEED_STAFF, SEED_MINISTRIES, SEED_LIFE_GROUPS,
   SEED_PRAYER, SEED_EVENTS, SEED_TRANSACTIONS,
   SEED_CAMPAIGNS, SEED_ANNOUNCEMENTS, BUDGETS,
-  LG_MEETINGS, LG_ATTENDANCE, MINISTRY_ROSTERS, DEACON_FAMILIES
+  LG_MEETINGS, LG_ATTENDANCE, MINISTRY_ROSTERS, DEACON_FAMILIES,
+  PAYROLL, BUDGET_HISTORY, GIVING_HISTORY
 } from "./data.js";
 
 // ── Persistent storage hook ───────────────────────────────────────────────────
@@ -2214,6 +2215,10 @@ function Deacons() {
 
 // ── Finance ───────────────────────────────────────────────────────────────────
 function Finance({ transactions, setTransactions }) {
+  const [finTab, setFinTab] = useState("overview");
+  const [budgetYear, setBudgetYear] = useState("2026");
+  const [givingView, setGivingView] = useState("month");
+  const [givingYear, setGivingYear] = useState("2026");
   const [modal, setModal] = useState(false);
   const [filter, setFilter] = useState("All");
   const [form, setForm] = useState({ date:today(), type:"Income", category:"Tithes & Offerings", amount:"", description:"", account:"General Fund" });
@@ -2237,24 +2242,142 @@ function Finance({ transactions, setTransactions }) {
         <Btn onClick={() => setModal(true)}>+ Add Transaction</Btn>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
-        <StatCard icon="📈" label="Total Income"   value={fmt$(income)}  sub="This period" color={C.green} />
-        <StatCard icon="📉" label="Total Expenses" value={fmt$(expense)}                   color={C.red}   />
-        <StatCard icon="💵" label="Net Balance"    value={fmt$(net)} sub={net >= 0 ? "Surplus" : "Deficit"} color={net >= 0 ? C.green : C.red} />
+        <StatCard icon="📈" label="Total Giving"             value={fmt$(income)}  sub="This period" color={C.green} />
+        <StatCard icon="📉" label="Total Operating Expenses" value={fmt$(expense)}                   color={C.red}   />
+        <StatCard icon="💵" label="Net Operating Balance"    value={fmt$(net)} sub={net >= 0 ? "Surplus" : "Deficit"} color={net >= 0 ? C.green : C.red} />
       </div>
-      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
-        <h3 style={{ fontWeight: 800, color: C.text, marginBottom: 18 }}>Budget by Department</h3>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {BUDGETS.map(b => (
-            <div key={b.dept}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{b.dept}</span>
-                <span style={{ fontSize: 13.5, color: C.muted }}>{fmt$(b.spent)} / {fmt$(b.allocated)} · {fmtPct(b.spent, b.allocated)}</span>
-              </div>
-              <ProgressBar value={b.spent} max={b.allocated} />
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {["overview", "salary & payroll", "budgets by department", "giving history"].map(t => (
+          <button key={t} onClick={() => setFinTab(t)} style={{ background: finTab === t ? C.accent : C.card, color: finTab === t ? "#fff" : C.muted, border: `1px solid ${finTab === t ? C.accent : C.border}`, borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t}</button>
+        ))}
+      </div>
+
+      {finTab === "salary & payroll" && (() => {
+        const rows = PAYROLL.map(p => {
+          const fica = Math.round(p.salary * 0.0765);
+          const retire = Math.round(p.salary * 0.05);
+          return { ...p, fica, retire, total: p.salary + p.housing + fica + retire + p.medical };
+        });
+        const sum = k => rows.reduce((s, r) => s + r[k], 0);
+        return (
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden" }}>
+            <div style={{ padding: "14px 18px", borderBottom: `1px solid ${C.border}` }}>
+              <h3 style={{ fontWeight: 800, color: C.text, margin: 0, fontSize: 15 }}>Salary & Payroll — Annual (Sample)</h3>
+              <div style={{ fontSize: 12.5, color: C.muted, marginTop: 3 }}>FICA match 7.65% · retirement match 5% · medical at employer tier</div>
             </div>
-          ))}
-        </div>
-      </div>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead><tr style={{ background: C.accent }}>
+                  {["Employee", "Role", "Salary", "Housing", "FICA Match", "Retirement", "Medical", "Total Cost"].map(h => (
+                    <th key={h} style={{ textAlign: ["Employee","Role"].includes(h) ? "left" : "right", padding: "9px 14px", color: "#fff", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>
+                  {rows.map((r, i2) => (
+                    <tr key={r.name} style={{ background: i2 % 2 ? C.bg : C.card, borderTop: `1px solid ${C.border}` }}>
+                      <td style={{ padding: "8px 14px", fontWeight: 600, whiteSpace: "nowrap" }}><PName name={r.name} /></td>
+                      <td style={{ padding: "8px 14px", color: C.muted, whiteSpace: "nowrap" }}>{r.role}</td>
+                      <td style={{ padding: "8px 14px", textAlign: "right" }}>{fmt$(r.salary)}</td>
+                      <td style={{ padding: "8px 14px", textAlign: "right", color: r.housing ? C.text : C.muted }}>{r.housing ? fmt$(r.housing) : "—"}</td>
+                      <td style={{ padding: "8px 14px", textAlign: "right" }}>{fmt$(r.fica)}</td>
+                      <td style={{ padding: "8px 14px", textAlign: "right" }}>{fmt$(r.retire)}</td>
+                      <td style={{ padding: "8px 14px", textAlign: "right" }}>{fmt$(r.medical)}</td>
+                      <td style={{ padding: "8px 14px", textAlign: "right", fontWeight: 700, color: C.accent }}>{fmt$(r.total)}</td>
+                    </tr>
+                  ))}
+                  <tr style={{ borderTop: `2px solid ${C.accent}`, background: C.accent + "0c" }}>
+                    <td style={{ padding: "10px 14px", fontWeight: 800 }} colSpan={2}>Totals ({rows.length} employees)</td>
+                    {["salary", "housing", "fica", "retire", "medical", "total"].map(k => (
+                      <td key={k} style={{ padding: "10px 14px", textAlign: "right", fontWeight: 800 }}>{fmt$(sum(k))}</td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
+
+      {finTab === "budgets by department" && (() => {
+        const budgets = BUDGET_HISTORY[budgetYear] || [];
+        return (
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
+              <h3 style={{ fontWeight: 800, color: C.text, margin: 0, fontSize: 15 }}>Budget vs. Actual by Department</h3>
+              <select value={budgetYear} onChange={e => setBudgetYear(e.target.value)} style={{ ...inputStyle, width: 130 }}>
+                {Object.keys(BUDGET_HISTORY).sort().reverse().map(y => <option key={y}>{y}</option>)}
+              </select>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {budgets.map(b => (
+                <div key={b.dept}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{b.dept}</span>
+                    <span style={{ fontSize: 13.5, color: C.muted }}>{fmt$(b.actual)} of {fmt$(b.budget)} · {fmtPct(b.actual, b.budget)}</span>
+                  </div>
+                  <ProgressBar value={b.actual} max={b.budget} />
+                </div>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 10, borderTop: `1px solid ${C.border}`, fontWeight: 800, fontSize: 14 }}>
+                <span>Total — {budgetYear}</span>
+                <span>{fmt$(budgets.reduce((s, b) => s + b.actual, 0))} of {fmt$(budgets.reduce((s, b) => s + b.budget, 0))}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {finTab === "giving history" && (() => {
+        const years = [...new Set(GIVING_HISTORY.map(g => g.date.slice(0, 4)))];
+        let rows = [];
+        if (givingView === "week") {
+          rows = GIVING_HISTORY.filter(g => g.date.slice(0, 4) === givingYear).map(g => [fmtDate(g.date), g.amount]).reverse();
+        } else if (givingView === "month") {
+          const m = {};
+          for (const g of GIVING_HISTORY.filter(g => g.date.slice(0, 4) === givingYear)) { const k = g.date.slice(0, 7); m[k] = (m[k] || 0) + g.amount; }
+          rows = Object.entries(m).map(([k, v]) => [new Date(+k.slice(0,4), +k.slice(5) - 1, 1).toLocaleDateString("en-US", { month: "long" }) + " " + k.slice(0,4), v]).reverse();
+        } else {
+          const y = {};
+          for (const g of GIVING_HISTORY) { const k = g.date.slice(0, 4); y[k] = (y[k] || 0) + g.amount; }
+          rows = Object.entries(y).map(([k, v]) => [k, v]).reverse();
+        }
+        const max = Math.max(...rows.map(r => r[1]), 1);
+        return (
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+              <h3 style={{ fontWeight: 800, color: C.text, margin: 0, fontSize: 15 }}>Giving History — Look Back</h3>
+              <div style={{ display: "flex", gap: 8 }}>
+                <select value={givingView} onChange={e => setGivingView(e.target.value)} style={{ ...inputStyle, width: 120 }}>
+                  <option value="week">By Week</option>
+                  <option value="month">By Month</option>
+                  <option value="year">By Year</option>
+                </select>
+                {givingView !== "year" && (
+                  <select value={givingYear} onChange={e => setGivingYear(e.target.value)} style={{ ...inputStyle, width: 100 }}>
+                    {[...years].reverse().map(y => <option key={y}>{y}</option>)}
+                  </select>
+                )}
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 520, overflowY: "auto" }}>
+              {rows.map(([label, amt]) => (
+                <div key={label} style={{ display: "grid", gridTemplateColumns: "130px 1fr 110px", gap: 10, alignItems: "center" }}>
+                  <span style={{ fontSize: 13, color: C.text, fontWeight: 600, whiteSpace: "nowrap" }}>{label}</span>
+                  <div style={{ background: C.bg, borderRadius: 6, height: 18, overflow: "hidden", border: `1px solid ${C.border}` }}>
+                    <div style={{ width: (amt / max * 100) + "%", height: "100%", background: C.green, borderRadius: 6 }} />
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: C.green, textAlign: "right" }}>{fmt$(amt)}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", fontWeight: 800, fontSize: 14 }}>
+              <span>Total shown</span><span>{fmt$(rows.reduce((s, r) => s + r[1], 0))}</span>
+            </div>
+          </div>
+        );
+      })()}
+
+      {finTab === "overview" && (
       <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
           <h3 style={{ fontWeight: 800, color: C.text }}>Transactions</h3>
@@ -2278,6 +2401,8 @@ function Finance({ transactions, setTransactions }) {
           ))}
         </div>
       </div>
+      )}
+
       {modal && (
         <Modal title="New Transaction" onClose={() => setModal(false)}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -2625,7 +2750,30 @@ function HR({ staff, setStaff, title = "Pastors, Elders, and Staff", subtitle = 
 }
 
 // ── PR & Communications ───────────────────────────────────────────────────────
+// Sample sent-communication logs
+const EMAIL_LOG = [
+  { date:"2026-12-03", subject:"This Week at NorthPointe", audience:"All Church (1,240)", sent:1240, open:61, clicks:212 },
+  { date:"2026-11-26", subject:"Happy Thanksgiving from NorthPointe", audience:"All Church (1,236)", sent:1236, open:72, clicks:148 },
+  { date:"2026-11-19", subject:"This Week at NorthPointe", audience:"All Church (1,231)", sent:1231, open:58, clicks:196 },
+  { date:"2026-11-14", subject:"Fall Festival — Final Details", audience:"All Church (1,228)", sent:1228, open:69, clicks:402 },
+  { date:"2026-11-10", subject:"Student DNOW Registration Open", audience:"Student Families (214)", sent:214, open:81, clicks:166 },
+  { date:"2026-11-05", subject:"Operation Christmas Child — Last Call", audience:"All Church (1,224)", sent:1224, open:64, clicks:287 },
+  { date:"2026-10-29", subject:"This Week at NorthPointe", audience:"All Church (1,219)", sent:1219, open:57, clicks:173 },
+  { date:"2026-10-22", subject:"Men's Retreat Packing List", audience:"Retreat Registrants (68)", sent:68, open:93, clicks:54 },
+  { date:"2026-10-15", subject:"Discerning Truth — Register by Saturday", audience:"All Church (1,214)", sent:1214, open:66, clicks:359 },
+  { date:"2026-10-08", subject:"This Week at NorthPointe", audience:"All Church (1,210)", sent:1210, open:59, clicks:181 },
+];
+const SMS_LOG = [
+  { date:"2026-12-01", message:"Kids Christmas Musical rehearsal moved to 6:15 PM Wednesday — Kids Wing.", audience:"Kids Parents (182)", delivered:180 },
+  { date:"2026-11-22", message:"Reminder: one combined service this Sunday at 10 AM. No LifeGroups.", audience:"All Church (864)", delivered:858 },
+  { date:"2026-11-14", message:"Fall Festival starts at 2 PM — parking in the north lot. See you there!", audience:"All Church (861)", delivered:853 },
+  { date:"2026-11-07", message:"Preteen Serve Day drop-off 9:15 AM at the gym. Lunch provided.", audience:"Preteen Parents (96)", delivered:95 },
+  { date:"2026-10-23", message:"Men's Retreat: doors open 5:30 PM. Bring your Bible and a jacket.", audience:"Retreat Registrants (68)", delivered:68 },
+];
+
 function PRComms({ announcements, setAnnouncements }) {
+  const [commTab, setCommTab] = useState("announcements");
+  const [annFilter, setAnnFilter] = useState("all"); // all | published | drafts
   const [modal, setModal] = useState(false);
   const emptyForm = { title:"", body:"", category:"General", published:false, date:today(), channels:[] };
   const [form, setForm] = useState(emptyForm);
@@ -2645,16 +2793,69 @@ function PRComms({ announcements, setAnnouncements }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div><h1 style={{ fontSize: 23, fontWeight: 700, color: C.text, letterSpacing: "-0.01em" }}>PR & Communications</h1><p style={{ color: C.muted, marginTop: 4, fontSize: 14.5 }}>Announcements, press & church messaging</p></div>
+        <div><h1 style={{ fontSize: 23, fontWeight: 700, color: C.text, letterSpacing: "-0.01em" }}>Outreach & Communications</h1><p style={{ color: C.muted, marginTop: 4, fontSize: 14.5 }}>Announcements, email, texts & church messaging</p></div>
         <Btn onClick={() => { setForm(emptyForm); setModal(true); }}>+ New Announcement</Btn>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-        <StatCard icon="📢" label="Announcements" value={announcements.length}                             color={C.accent} />
-        <StatCard icon="✅" label="Published"     value={announcements.filter(a => a.published).length}   color={C.green}  />
-        <StatCard icon="📝" label="Drafts"        value={announcements.filter(a => !a.published).length}  color={C.muted}  />
+        <StatCard icon="📢" label="Announcements" value={announcements.length}                             color={C.accent} onClick={() => { setCommTab("announcements"); setAnnFilter("all"); }} />
+        <StatCard icon="✅" label="Published"     value={announcements.filter(a => a.published).length}   color={C.green}  onClick={() => { setCommTab("announcements"); setAnnFilter("published"); }} />
+        <StatCard icon="📝" label="Drafts"        value={announcements.filter(a => !a.published).length}  color={C.gold}   onClick={() => { setCommTab("announcements"); setAnnFilter("drafts"); }} />
       </div>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {["announcements", "email communications", "text messages"].map(t => (
+          <button key={t} onClick={() => setCommTab(t)} style={{ background: commTab === t ? C.accent : C.card, color: commTab === t ? "#fff" : C.muted, border: `1px solid ${commTab === t ? C.accent : C.border}`, borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t}</button>
+        ))}
+      </div>
+
+      {commTab === "email communications" && (
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden" }}>
+          <div style={{ padding: "14px 18px", borderBottom: `1px solid ${C.border}` }}><h3 style={{ fontWeight: 800, color: C.text, margin: 0, fontSize: 15 }}>Email Communications (Sample)</h3></div>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+              <thead><tr style={{ background: C.accent }}>
+                {["Sent", "Subject", "Audience", "Delivered", "Open Rate", "Clicks"].map(h => <th key={h} style={{ textAlign: ["Delivered","Open Rate","Clicks"].includes(h) ? "right" : "left", padding: "9px 14px", color: "#fff", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", whiteSpace: "nowrap" }}>{h}</th>)}
+              </tr></thead>
+              <tbody>
+                {EMAIL_LOG.map((e, i) => (
+                  <tr key={i} style={{ background: i % 2 ? C.bg : C.card, borderTop: `1px solid ${C.border}` }}>
+                    <td style={{ padding: "8px 14px", whiteSpace: "nowrap", color: C.muted }}>{fmtDate(e.date)}</td>
+                    <td style={{ padding: "8px 14px", fontWeight: 600 }}>{e.subject}</td>
+                    <td style={{ padding: "8px 14px", color: C.muted, whiteSpace: "nowrap" }}>{e.audience}</td>
+                    <td style={{ padding: "8px 14px", textAlign: "right" }}>{e.sent.toLocaleString()}</td>
+                    <td style={{ padding: "8px 14px", textAlign: "right", fontWeight: 700, color: e.open >= 65 ? C.green : C.text }}>{e.open}%</td>
+                    <td style={{ padding: "8px 14px", textAlign: "right" }}>{e.clicks}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {commTab === "text messages" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {SMS_LOG.map((s, i) => (
+            <div key={i} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "14px 18px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: C.accent }}>{s.audience}</span>
+                <span style={{ fontSize: 12.5, color: C.muted }}>{fmtDate(s.date)} · {s.delivered} delivered</span>
+              </div>
+              <div style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}>{s.message}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {commTab === "announcements" && (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        {[...announcements].sort((a, b) => b.date.localeCompare(a.date)).map(a => (
+        {annFilter !== "all" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ background: C.accent + "18", color: C.accent, border: `1px solid ${C.accent}44`, borderRadius: 20, padding: "3px 12px", fontSize: 13, fontWeight: 700, textTransform: "capitalize" }}>{annFilter}</span>
+            <button onClick={() => setAnnFilter("all")} style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", fontSize: 18, lineHeight: 1 }}>×</button>
+          </div>
+        )}
+        {[...announcements].filter(a => annFilter === "all" || (annFilter === "published" ? a.published : !a.published)).sort((a, b) => b.date.localeCompare(a.date)).map(a => (
           <div key={a.id} style={{ background: C.card, border: `1px solid ${a.published ? C.border : C.gold + "44"}`, borderRadius: 10, padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -2676,6 +2877,8 @@ function PRComms({ announcements, setAnnouncements }) {
           </div>
         ))}
       </div>
+      )}
+
       {modal && (
         <Modal title={form.id ? "Edit Announcement" : "New Announcement"} onClose={() => setModal(false)} width={620}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -2733,15 +2936,37 @@ function Marketing({ campaigns, setCampaigns }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div><h1 style={{ fontSize: 23, fontWeight: 700, color: C.text, letterSpacing: "-0.01em" }}>Marketing & Messaging</h1><p style={{ color: C.muted, marginTop: 4, fontSize: 14.5 }}>Campaigns, outreach analytics & communications</p></div>
+        <div><h1 style={{ fontSize: 23, fontWeight: 700, color: C.text, letterSpacing: "-0.01em" }}>Messaging</h1><p style={{ color: C.muted, marginTop: 4, fontSize: 14.5 }}>Campaigns, channels & engagement analytics</p></div>
         <Btn onClick={() => { setForm(emptyForm); setModal(true); }}>+ New Campaign</Btn>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
         <StatCard icon="📣" label="Total Campaigns" value={campaigns.length}                                   color={C.pink}   />
+        <StatCard icon="✉️" label="Email Subscribers" value={"1,240"} sub="+34 this mo" color={C.accent} />
+        <StatCard icon="📱" label="Text List"          value={"864"}   sub="+18 this mo" color={C.green}  />
+        <StatCard icon="🌐" label="Site Visits / mo"   value={"5,980"} sub="+12%"        color={C.purple} />
+        <StatCard icon="🤳" label="Social Followers"   value={"3,450"} sub="+96 this mo" color={C.gold}   />
         <StatCard icon="👁" label="Total Reach"     value={totalReach.toLocaleString()}                        color={C.accent} />
         <StatCard icon="📧" label="Avg Open Rate"   value={avgOpen + "%"}                                      color={C.gold}   />
       </div>
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
+        <h3 style={{ fontWeight: 800, color: C.text, marginBottom: 16, fontSize: 15 }}>Channel Engagement — Last 30 Days (Sample)</h3>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {[["Email open rate", 62, C.accent], ["Text read rate", 94, C.green], ["Social engagement", 7, C.gold], ["Website click-through", 31, C.purple], ["Announcement reach (bulletin + screens)", 78, C.pink]].map(([l, pct, col]) => (
+            <div key={l}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}>{l}</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: col }}>{pct}%</span>
+              </div>
+              <div style={{ background: C.bg, borderRadius: 99, height: 10, overflow: "hidden", border: `1px solid ${C.border}` }}>
+                <div style={{ width: pct + "%", height: "100%", background: col, borderRadius: 99 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <h3 style={{ fontWeight: 800, color: C.text, margin: 0, fontSize: 15 }}>Campaigns</h3>
         {[...campaigns].sort((a, b) => b.startDate.localeCompare(a.startDate)).map(c => (
           <div key={c.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
@@ -2946,8 +3171,8 @@ const TABS = [
   { id:"deacons",    label:"Deacons",           icon:"🤝" },
   { id:"events",     label:"Events",            icon:"📅" },
   { id:"finance",   label:"Finance",        icon:"💰" },
-  { id:"pr",        label:"PR & Comms",     icon:"📢" },
-  { id:"marketing", label:"Marketing",      icon:"📣" },
+  { id:"pr",        label:"Outreach & Comms", icon:"📢" },
+  { id:"marketing", label:"Messaging",        icon:"📣" },
 ];
 
 // A person belongs on the Pastors & Elders tab if their area of service is Elder,
