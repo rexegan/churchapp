@@ -3,7 +3,7 @@ import {
   SEED_STAFF, SEED_MINISTRIES, SEED_LIFE_GROUPS,
   SEED_PRAYER, SEED_EVENTS, SEED_TRANSACTIONS,
   SEED_CAMPAIGNS, SEED_ANNOUNCEMENTS, BUDGETS,
-  LG_MEETINGS, LG_ATTENDANCE, MINISTRY_ROSTERS
+  LG_MEETINGS, LG_ATTENDANCE, MINISTRY_ROSTERS, DEACON_FAMILIES
 } from "./data.js";
 
 // ── Persistent storage hook ───────────────────────────────────────────────────
@@ -1931,8 +1931,6 @@ const MINISTRY_AREAS = [
 
 function AreaBreakout({ area }) {
   const roster = MINISTRY_ROSTERS[area.id] || null;
-  // The member roster is always visible; tiles switch between members and volunteers
-  const [showList, setShowList] = useState("members");
   const memberList = roster || area.memberList || [];
   const volunteerList = area.volunteerList || [];
 
@@ -1953,29 +1951,21 @@ function AreaBreakout({ area }) {
             <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{area.description}</div>
             <div style={{ fontSize: 12.5, color: C.dim, marginTop: 4 }}>{area.meets}</div>
           </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            {[["Members", memberList.length || area.members, "members"], ["Volunteers", volunteerList.length || area.volunteers, "volunteers"]].map(([l, v, key]) => (
-              <div key={l} onClick={() => setShowList(key)}
-                style={{ textAlign: "center", cursor: "pointer", padding: "8px 14px", borderRadius: 10, background: showList === key ? area.color + "16" : "transparent", border: `1px solid ${showList === key ? area.color : "transparent"}`, transition: "all .15s" }}
-                onMouseEnter={e => { if (showList !== key) e.currentTarget.style.background = C.bg; }}
-                onMouseLeave={e => { if (showList !== key) e.currentTarget.style.background = "transparent"; }}>
-                <div style={{ fontSize: 20, fontWeight: 700, color: area.color }}>{v}</div>
-                <div style={{ fontSize: 11, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>{l}</div>
-                <div style={{ fontSize: 10.5, color: area.color, fontWeight: 700, marginTop: 2 }}>{showList === key ? "Showing" : "View"}</div>
-              </div>
-            ))}
+          <div style={{ textAlign: "center", padding: "8px 14px" }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: area.color }}>{volunteerList.length || area.volunteers}</div>
+            <div style={{ fontSize: 11, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Volunteers</div>
           </div>
         </div>
       </div>
 
-      {/* Roster panel — opens when a count is clicked */}
-      {showList && (
-        <div style={{ background: C.card, border: `1px solid ${area.color}44`, borderRadius: 12, padding: 18 }}>
+      {/* Members — always visible */}
+      {[["Members", memberList], ["Volunteers", volunteerList]].map(([label, list]) => list.length > 0 && (
+        <div key={label} style={{ background: C.card, border: `1px solid ${area.color}44`, borderRadius: 12, padding: 18 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 12 }}>
-            {area.name} — {showList === "members" ? "Members" : "Volunteers"} ({(showList === "members" ? memberList : volunteerList).length})
+            {area.name} — {label} ({list.length})
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 5, maxHeight: 420, overflowY: "auto" }}>
-            {(showList === "members" ? memberList : volunteerList).map(n => {
+            {list.map(n => {
               const isObj = typeof n === "object";
               const nm = isObj ? n.name : n;
               return (
@@ -1987,7 +1977,7 @@ function AreaBreakout({ area }) {
             })}
           </div>
         </div>
-      )}
+      ))}
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 14 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 18 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 12 }}>People</div>
@@ -2096,7 +2086,8 @@ function Deacons() {
   const [modal, setModal] = useState(false);
   const empty = { name:"", team:1, lead:false, note:"" };
   const [form, setForm] = useState(empty);
-  const [view, setView] = useState("teams"); // "all" | "teams"
+  const [view, setView] = useState("teams"); // "all" | "teams" | "families"
+  const totalFamilies = deacons.reduce((s, d) => s + (DEACON_FAMILIES[d.name]?.length || 0), 0);
   const teams = [1, 2, 3, 4];
   const byLast = (a, b) => a.name.split(" ").slice(-1)[0].localeCompare(b.name.split(" ").slice(-1)[0]) || a.name.localeCompare(b.name);
 
@@ -2117,8 +2108,9 @@ function Deacons() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-        <StatCard icon="🤝" label="Deacons" value={deacons.length} color={C.accent} onClick={() => setView("all")} />
-        <StatCard icon="👥" label="Teams"   value={teams.length}   color={C.green}  onClick={() => setView("teams")} />
+        <StatCard icon="🤝" label="Deacons"         value={deacons.length} color={C.accent} onClick={() => setView("all")} />
+        <StatCard icon="👥" label="Teams"           value={teams.length}   color={C.green}  onClick={() => setView("teams")} />
+        <StatCard icon="🏠" label="Deacon Families" value={totalFamilies}  color={C.gold}   onClick={() => setView("families")} />
       </div>
 
       {/* All deacons — alphabetized by last name */}
@@ -2136,6 +2128,29 @@ function Deacons() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Deacon families — every deacon with the families they shepherd */}
+      {view === "families" && (
+        <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14, alignItems: "start" }}>
+          {[...deacons].sort((a, b) => a.team - b.team || byLast(a, b)).map(d => {
+            const fams = DEACON_FAMILIES[d.name] || [];
+            return (
+              <div key={d.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden" }}>
+                <div style={{ background: C.accent + "10", borderBottom: `1px solid ${C.accent}33`, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}><PName name={d.name} /></span>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: C.accent, flexShrink: 0 }}>Team {d.team}{d.lead ? " Lead" : ""} · {fams.length} families</span>
+                </div>
+                <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 3 }}>
+                  {fams.map(f => (
+                    <div key={f} style={{ padding: "4px 10px", background: C.bg, borderRadius: 6, border: `1px solid ${C.border}`, fontSize: 12.5, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f}</div>
+                  ))}
+                  {fams.length === 0 && <div style={{ fontSize: 12, color: C.muted, fontStyle: "italic", padding: "4px" }}>No families assigned yet.</div>}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -2955,7 +2970,7 @@ export default function NorthPointeApp() {
   const [campaigns,     setCampaigns]     = useStored("cos2-campaigns",     SEED_CAMPAIGNS);
   const [announcements, setAnnouncements] = useStored("cos2-announcements", SEED_ANNOUNCEMENTS);
   const [prayerRequests,setPrayerRequests]= useStored("cos2-prayer-v4",     SEED_PRAYER);
-  const [events,        setEvents]        = useStored("cos2-events-v13",   SEED_EVENTS);
+  const [events,        setEvents]        = useStored("cos2-events-v14",   SEED_EVENTS);
   const [open,          setOpen]          = useState(true);
   const [personName,    setPersonName]    = useState(null);
   // Roster guarantee, every load: each person from the official roster always
