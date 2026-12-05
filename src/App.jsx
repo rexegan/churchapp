@@ -1930,8 +1930,9 @@ const MINISTRY_AREAS = [
 ];
 
 function AreaBreakout({ area }) {
-  const [showList, setShowList] = useState(null); // "members" | "volunteers" | null
   const roster = MINISTRY_ROSTERS[area.id] || null;
+  // Areas with a full student roster open with it showing
+  const [showList, setShowList] = useState(roster ? "members" : null);
   const memberList = roster || area.memberList || [];
   const volunteerList = area.volunteerList || [];
 
@@ -2029,7 +2030,7 @@ function FamilyMinistries() {
           </button>
         ))}
       </div>
-      {area && <AreaBreakout area={area} />}
+      {area && <AreaBreakout key={area.id} area={area} />}
     </div>
   );
 }
