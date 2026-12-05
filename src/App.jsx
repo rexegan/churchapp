@@ -4,7 +4,7 @@ import {
   SEED_PRAYER, SEED_EVENTS, SEED_TRANSACTIONS,
   SEED_CAMPAIGNS, SEED_ANNOUNCEMENTS, BUDGETS,
   LG_MEETINGS, LG_ATTENDANCE, MINISTRY_ROSTERS, DEACON_FAMILIES,
-  PAYROLL, BUDGET_HISTORY, GIVING_HISTORY
+  PAYROLL, BUDGET_HISTORY, GIVING_HISTORY, FAMILY_DETAILS
 } from "./data.js";
 
 // ── Persistent storage hook ───────────────────────────────────────────────────
@@ -2082,12 +2082,71 @@ const SEED_DEACONS = [
   { id:39, name:"Daniel Smith", team:4, lead:false, note:"" },
 ];
 
+// ── Family deep-dive card ─────────────────────────────────────────────────────
+function FamilyCard({ label, deacon, onClose }) {
+  const fam = FAMILY_DETAILS[label] || { adults: [], kids: [] };
+  const last = label.split(" ").slice(-1)[0];
+  const Sect = ({ t }) => <div style={{ fontSize: 12, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.09em", marginTop: 16, marginBottom: 8 }}>{t}</div>;
+  const Row = ({ l, v }) => (
+    <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 8, padding: "6px 0", borderBottom: `1px solid ${C.border}` }}>
+      <span style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em", paddingTop: 2 }}>{l}</span>
+      <span style={{ fontSize: 13.5, color: v ? C.text : C.muted }}>{v || "—"}</span>
+    </div>
+  );
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#000b", zIndex: 1200, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "24px 16px", overflowY: "auto" }}
+      onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, width: "100%", maxWidth: 600, boxShadow: "0 20px 60px rgba(0,0,0,0.20)" }}>
+        <div style={{ background: C.accent + "10", borderBottom: `1px solid ${C.accent}33`, borderRadius: "12px 12px 0 0", padding: "16px 22px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: C.text }}>The {last} Family</div>
+            <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{label}</div>
+            {deacon && <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>Shepherded by <PName name={deacon} style={{ fontWeight: 700, color: C.accent }} /></div>}
+          </div>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: C.muted, fontSize: 20, cursor: "pointer" }}>×</button>
+        </div>
+        <div style={{ padding: "14px 22px 22px" }}>
+          <Sect t="Household" />
+          <Row l="Address" v={fam.address} />
+          <Row l="Joined Church" v={fam.joined ? fmtDate(fam.joined) : ""} />
+          {fam.anniversary && <Row l="Anniversary" v={fmtDate(fam.anniversary)} />}
+
+          {fam.adults.map(a => (
+            <div key={a.name}>
+              <Sect t={a.name} />
+              <Row l="Cell" v={fmtPhone(a.cell)} />
+              <Row l="Email" v={a.email} />
+              <Row l="Work" v={a.work} />
+            </div>
+          ))}
+
+          <Sect t={"Children (" + fam.kids.length + ")"} />
+          {fam.kids.length === 0 && <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No children on file.</div>}
+          {fam.kids.map(k => (
+            <div key={k.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 12px", background: C.bg, borderRadius: 8, border: `1px solid ${C.border}`, marginBottom: 5 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}>{k.name} <span style={{ color: C.muted, fontWeight: 400 }}>· age {k.age}</span></span>
+              <Badge label={k.ministry} color={k.ministry === "High School" ? C.purple : k.ministry === "Middle School" ? C.accent2 : k.ministry === "Young Adults" ? C.dim : C.green} />
+            </div>
+          ))}
+
+          <div style={{ display: "flex", gap: 8, marginTop: 16, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            {fam.adults[0]?.cell && <a href={"sms:" + fam.adults[0].cell} style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "7px 14px", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>💬 Text</a>}
+            {fam.adults[0]?.cell && <a href={"tel:" + fam.adults[0].cell} style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "7px 14px", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>📞 Call</a>}
+            {fam.adults[0]?.email && <a href={"mailto:" + fam.adults.map(a => a.email).join(",")} style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "7px 14px", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>✉ Email</a>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Deacons() {
   const [deacons, setDeacons] = useStored("cos2-deacons-v2", SEED_DEACONS);
   const [modal, setModal] = useState(false);
   const empty = { name:"", team:1, lead:false, note:"" };
   const [form, setForm] = useState(empty);
   const [view, setView] = useState("teams"); // "all" | "teams" | "families"
+  const [familyOpen, setFamilyOpen] = useState(null); // { label, deacon }
   const totalFamilies = deacons.reduce((s, d) => s + (DEACON_FAMILIES[d.name]?.length || 0), 0);
   const teams = [1, 2, 3, 4];
   const byLast = (a, b) => a.name.split(" ").slice(-1)[0].localeCompare(b.name.split(" ").slice(-1)[0]) || a.name.localeCompare(b.name);
@@ -2145,7 +2204,10 @@ function Deacons() {
                 </div>
                 <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 3 }}>
                   {fams.map(f => (
-                    <div key={f} style={{ padding: "4px 10px", background: C.bg, borderRadius: 6, border: `1px solid ${C.border}`, fontSize: 12.5, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f}</div>
+                    <div key={f} onClick={() => setFamilyOpen({ label: f, deacon: d.name })}
+                      style={{ padding: "4px 10px", background: C.bg, borderRadius: 6, border: `1px solid ${C.border}`, fontSize: 12.5, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer" }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = C.accent; e.currentTarget.style.background = C.accent + "0c"; }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.background = C.bg; }}>{f}</div>
                   ))}
                   {fams.length === 0 && <div style={{ fontSize: 12, color: C.muted, fontStyle: "italic", padding: "4px" }}>No families assigned yet.</div>}
                 </div>
@@ -2186,6 +2248,8 @@ function Deacons() {
           );
         })}
       </div>}
+
+      {familyOpen && <FamilyCard label={familyOpen.label} deacon={familyOpen.deacon} onClose={() => setFamilyOpen(null)} />}
 
       {modal && (
         <Modal title={form.id ? "Edit Deacon" : "Add Deacon"} onClose={() => setModal(false)}>
