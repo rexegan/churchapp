@@ -1931,8 +1931,8 @@ const MINISTRY_AREAS = [
 
 function AreaBreakout({ area }) {
   const roster = MINISTRY_ROSTERS[area.id] || null;
-  // Areas with a full student roster open with it showing
-  const [showList, setShowList] = useState(roster ? "members" : null);
+  // The member roster is always visible; tiles switch between members and volunteers
+  const [showList, setShowList] = useState("members");
   const memberList = roster || area.memberList || [];
   const volunteerList = area.volunteerList || [];
 
@@ -1955,13 +1955,13 @@ function AreaBreakout({ area }) {
           </div>
           <div style={{ display: "flex", gap: 12 }}>
             {[["Members", memberList.length || area.members, "members"], ["Volunteers", volunteerList.length || area.volunteers, "volunteers"]].map(([l, v, key]) => (
-              <div key={l} onClick={() => setShowList(showList === key ? null : key)}
+              <div key={l} onClick={() => setShowList(key)}
                 style={{ textAlign: "center", cursor: "pointer", padding: "8px 14px", borderRadius: 10, background: showList === key ? area.color + "16" : "transparent", border: `1px solid ${showList === key ? area.color : "transparent"}`, transition: "all .15s" }}
                 onMouseEnter={e => { if (showList !== key) e.currentTarget.style.background = C.bg; }}
                 onMouseLeave={e => { if (showList !== key) e.currentTarget.style.background = "transparent"; }}>
                 <div style={{ fontSize: 20, fontWeight: 700, color: area.color }}>{v}</div>
                 <div style={{ fontSize: 11, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>{l}</div>
-                <div style={{ fontSize: 10.5, color: area.color, fontWeight: 700, marginTop: 2 }}>{showList === key ? "Hide" : "View"}</div>
+                <div style={{ fontSize: 10.5, color: area.color, fontWeight: 700, marginTop: 2 }}>{showList === key ? "Showing" : "View"}</div>
               </div>
             ))}
           </div>
