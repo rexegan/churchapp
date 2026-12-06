@@ -892,13 +892,14 @@ function LGTodayTab({ group }) {
 // ── LG Joined Us Tab ──────────────────────────────────────────────────────────
 function LGJoinedUsTab({ group }) {
   const [visitors, setVisitors] = useStored("cos2-lg-visitors-" + group.id, []);
-  const [form, setForm] = useState({ name:"", email:"", phone:"", notes:"", date: today() });
+  const emptyVisitor = { name:"", email:"", phone:"", invitedBy:"", connection:"", notes:"", date: today() };
+  const [form, setForm] = useState(emptyVisitor);
   const [showForm, setShowForm] = useState(false);
 
   function save() {
     if (!form.name.trim()) return;
     setVisitors(v => [{ ...form, id: Date.now() }, ...v]);
-    setForm({ name:"", email:"", phone:"", notes:"", date: today() });
+    setForm(emptyVisitor);
     setShowForm(false);
   }
 
@@ -918,8 +919,10 @@ function LGJoinedUsTab({ group }) {
             <Inp label="Date" type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
             <Inp label="Email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
             <Inp label="Phone" value={fmtPhone(form.phone)} onChange={e => setForm(f => ({ ...f, phone: fmtPhone(e.target.value) }))} placeholder="(817) 555-1234" />
+            <Inp label="Invited By" value={form.invitedBy} onChange={e => setForm(f => ({ ...f, invitedBy: e.target.value }))} placeholder="Who brought or invited them" />
+            <Inp label="Family / Connection at Church" value={form.connection} onChange={e => setForm(f => ({ ...f, connection: e.target.value }))} placeholder="Related to the Kendricks; Amber's coworker…" />
             <div style={{ gridColumn: "1/-1" }}>
-              <Txt label="Notes" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="How they heard about us, connections, prayer needs..." />
+              <Txt label="Notes" value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="How they heard about us, prayer needs..." />
             </div>
           </div>
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 14 }}>
@@ -942,6 +945,8 @@ function LGJoinedUsTab({ group }) {
                 <div style={{ fontWeight: 700, color: C.text, fontSize: 15 }}><PName name={v.name} /></div>
                 {v.email && <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{v.email}</div>}
                 {v.phone && <div style={{ fontSize: 13, color: C.muted }}>{fmtPhone(v.phone)}</div>}
+                {v.invitedBy && <div style={{ fontSize: 13, color: C.text, marginTop: 5 }}>Invited by <PName name={v.invitedBy} style={{ fontWeight: 600, color: C.accent }} /></div>}
+                {v.connection && <div style={{ fontSize: 13, color: C.text }}>Connection: <span style={{ fontWeight: 600 }}>{v.connection}</span></div>}
                 {v.notes && <div style={{ fontSize: 12, color: C.dim, marginTop: 6, fontStyle: "italic" }}>{v.notes}</div>}
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexShrink: 0 }}>
