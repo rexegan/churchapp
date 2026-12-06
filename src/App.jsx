@@ -247,7 +247,7 @@ function Btn({ children, onClick, color = C.accent, outline, small, danger, styl
 }
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
-function Dashboard({ staff, ministries, transactions, events, campaigns, prayerRequests, lifeGroups, setTab }) {
+function Dashboard({ staff, ministries, transactions, events, campaigns, prayerRequests, lifeGroups, setTab, showFinance = true }) {
   const income  = transactions.filter(t => t.type === "Income").reduce((s, t)  => s + t.amount, 0);
   const expense = transactions.filter(t => t.type === "Expense").reduce((s, t) => s + t.amount, 0);
   const upcoming = events.filter(e => e.date >= today()).sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || ""));
@@ -358,8 +358,8 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
         </div>
       </div>
 
-      {/* Finance — present but quiet, at the bottom */}
-      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20 }}>
+      {/* Finance — present but quiet, at the bottom; leadership only */}
+      {showFinance && <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h3 style={{ fontWeight: 800, color: C.text, fontSize: 14, margin: 0 }}>Financial Summary</h3>
           <button onClick={() => setTab("finance")} style={{ fontSize: 13, color: C.muted, background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>View Finance →</button>
@@ -369,7 +369,7 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
           <div><div style={{ fontSize: 11.5, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>Monthly Expenses</div><div style={{ fontSize: 20, fontWeight: 700, color: C.text, marginTop: 2 }}>{fmt$(expense)}</div></div>
           <div><div style={{ fontSize: 11.5, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>Net</div><div style={{ fontSize: 20, fontWeight: 700, color: income - expense >= 0 ? C.green : C.red, marginTop: 2 }}>{fmt$(income - expense)}</div></div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -3269,9 +3269,72 @@ const isElderPerson = p => {
 };
 
 // ── Root ──────────────────────────────────────────────────────────────────────
+// ── Access control (demo-grade: gates the UI; real security needs a server) ──
+const ACCOUNTS = [
+  { id: "landon.dees",      pw: "Shepherd26!",  name: "Landon Dees",         role: "leadership" },
+  { id: "jeremy.dooley",    pw: "Shepherd26!",  name: "Jeremy Dooley",       role: "leadership" },
+  { id: "drew.smith",       pw: "Shepherd26!",  name: "Dr. Drew Smith",      role: "leadership" },
+  { id: "travis.dickinson", pw: "Shepherd26!",  name: "Dr. Travis Dickinson", role: "leadership" },
+  { id: "andy.jennings",    pw: "Shepherd26!",  name: "Dr. Andy Jennings",   role: "leadership" },
+  { id: "paul.keaton",      pw: "Shepherd26!",  name: "Paul Keaton",         role: "leadership" },
+  { id: "staff",            pw: "NorthPointe26", name: "Church Staff",       role: "staff" },
+  { id: "member",           pw: "northpointe",   name: "Member Access",      role: "member" },
+];
+const LEADERSHIP_ONLY_TABS = ["finance"];
+
+function LoginScreen({ onLogin }) {
+  const [uid, setUid] = useState("");
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+
+  function submit() {
+    const acct = ACCOUNTS.find(a => a.id === uid.trim().toLowerCase() && a.pw === pw);
+    if (!acct) { setErr("Invalid ID or password."); return; }
+    onLogin({ id: acct.id, name: acct.name, role: acct.role });
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, fontFamily: "'Inter','Segoe UI',system-ui,sans-serif" }}>
+      <div style={{ width: "100%", maxWidth: 400 }}>
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: "32px 30px", boxShadow: "0 10px 40px rgba(15,23,42,0.08)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "center", marginBottom: 6 }}>
+            <svg width="34" height="34" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill={C.accent} /><path d="M16 6 L21.5 22 L16 18.5 L10.5 22 Z" fill="#ffffff" /></svg>
+            <div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: C.accent }}>NorthPointe</div>
+              <div style={{ fontSize: 9.5, fontWeight: 600, color: C.muted, letterSpacing: "0.28em", textTransform: "uppercase" }}>Church</div>
+            </div>
+          </div>
+          <div style={{ textAlign: "center", fontSize: 13.5, color: C.muted, marginBottom: 22 }}>Sign in to continue</div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <Inp label="ID" value={uid} onChange={e => { setUid(e.target.value); setErr(""); }} placeholder="your.id" />
+            <Field label="Password">
+              <input type="password" value={pw} onChange={e => { setPw(e.target.value); setErr(""); }} onKeyDown={e => e.key === "Enter" && submit()} style={inputStyle} placeholder="••••••••" />
+            </Field>
+            {err && <div style={{ fontSize: 13, color: C.red, fontWeight: 600 }}>{err}</div>}
+            <Btn onClick={submit} style={{ width: "100%", textAlign: "center" }}>Sign In</Btn>
+          </div>
+
+          <div style={{ marginTop: 20, background: C.bg, border: `1px dashed ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Demo Logins</div>
+            <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.7 }}>
+              Pastors & elders: <b>landon.dees</b> / <b>Shepherd26!</b><br />
+              Staff: <b>staff</b> / <b>NorthPointe26</b> · Members: <b>member</b> / <b>northpointe</b>
+            </div>
+          </div>
+        </div>
+        <div style={{ textAlign: "center", fontSize: 11.5, color: C.muted, marginTop: 14 }}>Leadership logins unlock Finance, payroll & giving records.</div>
+      </div>
+    </div>
+  );
+}
+
 export default function NorthPointeApp() {
+  const [authUser,      setAuthUser]      = useStored("cos2-auth", null);
+  const isLeadership = authUser?.role === "leadership";
+  const visibleTabs = TABS.filter(t => isLeadership || !LEADERSHIP_ONLY_TABS.includes(t.id));
   const [storedTab,     setTab]           = useStored("cos2-tab",           "dashboard");
-  const tab = TABS.some(t => t.id === storedTab) ? storedTab : "dashboard"; // migrate away from removed tab ids
+  const tab = visibleTabs.some(t => t.id === storedTab) ? storedTab : "dashboard"; // migrate away from removed/blocked tab ids
   const [staff,         setStaff]         = useStored("cos2-staff-v3",      SEED_STAFF);
   const [ministries,    setMinistries]    = useStored("cos2-ministries",    SEED_MINISTRIES);
   const [lifeGroups,    setLifeGroups]    = useStored("cos2-lifegroups-v8", SEED_LIFE_GROUPS);
@@ -3324,6 +3387,8 @@ export default function NorthPointeApp() {
   const [peopleExtras,  setPeopleExtras]  = useStored("cos2-people", {});
   const [deaconsDir]                      = useStored("cos2-deacons-v2", SEED_DEACONS);
 
+  if (!authUser) return <LoginScreen onLogin={setAuthUser} />;
+
   return (
     <PersonCtx.Provider value={setPersonName}>
     <div className="np-shell" style={{ display: "flex", minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "'Inter','Segoe UI',system-ui,sans-serif" }}>
@@ -3346,25 +3411,29 @@ export default function NorthPointeApp() {
           )}
         </div>
         <nav className="np-nav" style={{ flex: 1, padding: "12px 8px" }}>
-          {TABS.map(t => (
+          {visibleTabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)} style={{ display: "flex", alignItems: "center", gap: 11, width: "100%", padding: "8px 11px", marginBottom: 2, borderRadius: 7, border: "none", cursor: "pointer", background: tab === t.id ? C.accent + "12" : "transparent", color: tab === t.id ? C.accent : C.dim, fontWeight: tab === t.id ? 600 : 500, fontSize: 14.5, textAlign: "left" }}>
               <span style={{ flexShrink: 0, display: "flex" }}><Icon glyph={t.icon} size={19} /></span>
               {open && <span style={{ whiteSpace: "nowrap", overflow: "hidden" }}>{t.label}</span>}
             </button>
           ))}
         </nav>
+        <div style={{ padding: "10px 12px", borderTop: `1px solid ${C.border}` }}>
+          {open && <div style={{ fontSize: 12, color: C.muted, marginBottom: 6 }}>Signed in as <b style={{ color: C.text }}>{authUser.name}</b>{isLeadership ? " · Leadership" : ""}</div>}
+          <button onClick={() => setAuthUser(null)} style={{ width: "100%", background: "none", border: `1px solid ${C.border}`, borderRadius: 8, padding: "6px 10px", fontSize: 12.5, color: C.muted, cursor: "pointer" }}>{open ? "Sign Out" : "⎋"}</button>
+        </div>
         <button className="np-collapse" onClick={() => setOpen(o => !o)} style={{ margin: "10px 8px", padding: "8px 11px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, color: C.muted, cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: open ? "flex-end" : "center" }}>
           {open ? "◀" : "▶"}
         </button>
       </aside>
       <main className="np-main" style={{ flex: 1, padding: "28px 32px", overflowY: "auto", minWidth: 0 }}>
-        {tab === "dashboard" && <Dashboard staff={staff} ministries={ministries} transactions={transactions} events={events} campaigns={campaigns} prayerRequests={prayerRequests} lifeGroups={lifeGroups} setTab={setTab} />}
+        {tab === "dashboard" && <Dashboard staff={staff} ministries={ministries} transactions={transactions} events={events} campaigns={campaigns} prayerRequests={prayerRequests} lifeGroups={lifeGroups} setTab={setTab} showFinance={isLeadership} />}
         {tab === "admin"     && <Administrative events={events} setEvents={setEvents} />}
         {tab === "lifegroups" && <LifeGroupsPage lifeGroups={lifeGroups} prayerRequests={prayerRequests} setPrayerRequests={setPrayerRequests} />}
         {tab === "family"     && <FamilyMinistries />}
         {tab === "deacons"    && <Deacons />}
         {tab === "events"     && <Administrative events={events} setEvents={setEvents} title="Events" subtitle="All church events — schedule, coordinate & track attendance" />}
-        {tab === "finance"   && <Finance transactions={transactions} setTransactions={setTransactions} />}
+        {tab === "finance"   && isLeadership && <Finance transactions={transactions} setTransactions={setTransactions} />}
         {tab === "hr"        && <HR staff={staff} setStaff={setStaff} title="Pastors, Elders, and Staff" subtitle="Click any person to open their file" />}
         {tab === "pr"        && <PRComms announcements={announcements} setAnnouncements={setAnnouncements} />}
         {tab === "marketing" && <Marketing campaigns={campaigns} setCampaigns={setCampaigns} />}
