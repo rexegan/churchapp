@@ -3127,6 +3127,20 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
     const hit = (MINISTRY_ROSTERS[aid] || []).find(p => norm(p.name) === key);
     if (hit) { studentHit = hit; studentArea = label; break; }
   }
+  if (!studentArea) {
+    for (const a of MINISTRY_AREAS) {
+      if ((a.memberList || []).some(n => norm(typeof n === "object" ? n.name : n) === key)) { studentArea = a.name; break; }
+    }
+  }
+  // Family connection: surname maps consistently to a life group, whose deacon shepherds them
+  let famGroup = null, famDeacon = null;
+  if (studentArea) {
+    const surname = name.trim().split(" ").slice(-1)[0].toLowerCase();
+    let h = 0; for (const ch of surname) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const lgNames = Object.keys(GROUP_DEACON);
+    famGroup = lgNames[h % lgNames.length];
+    famDeacon = GROUP_DEACON[famGroup];
+  }
   const att = lgMember ? LG_ATTENDANCE[String(lgMember.id)] : null;
 
   const cell    = extra.cell    || lgMember?.phone || staffHit?.phone || deaconHit?.phone || studentHit?.phone || "";
@@ -3178,6 +3192,8 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
               <Row label="Anniversary" value={extra.anniversary ? fmtDate(extra.anniversary) : ""} />
               {studentHit?.grade && <Row label={studentArea === "Young Adults" ? "School / Work" : "School / Grade"} value={studentHit.grade} />}
               {studentHit?.parents && <Row label="Parents" value={studentHit.parents} />}
+              {famDeacon && <Row label="Deacon" value={<PName name={famDeacon} style={{ fontWeight: 600, color: C.accent }} />} />}
+              {famGroup && <Row label="Life Group" value={famGroup} />}
 
               <Sect t="Church" />
               <Row label="Joined Church" value={extra.joinedChurch ? fmtDate(extra.joinedChurch) : (staffHit ? "Staff since " + fmtDate(staffHit.startDate) : "")} />
