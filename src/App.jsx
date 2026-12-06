@@ -2086,6 +2086,9 @@ const SEED_DEACONS = [
 function FamilyCard({ label, deacon, onClose }) {
   const fam = FAMILY_DETAILS[label] || { adults: [], kids: [] };
   const last = label.split(" ").slice(-1)[0];
+  const [showAtt, setShowAtt] = useState(false);
+  const att = fam.attendance || [];
+  const attended = att.filter(a => a.p).length;
   const Sect = ({ t }) => <div style={{ fontSize: 12, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.09em", marginTop: 16, marginBottom: 8 }}>{t}</div>;
   const Row = ({ l, v }) => (
     <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 8, padding: "6px 0", borderBottom: `1px solid ${C.border}` }}>
@@ -2102,10 +2105,32 @@ function FamilyCard({ label, deacon, onClose }) {
             <div style={{ fontSize: 18, fontWeight: 700, color: C.text }}>The {last} Family</div>
             <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{label}</div>
             {deacon && <div style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>Shepherded by <PName name={deacon} style={{ fontWeight: 700, color: C.accent }} /></div>}
+            {fam.lifeGroup && (
+              <button onClick={() => setShowAtt(s => !s)}
+                style={{ marginTop: 8, background: showAtt ? C.green : C.green + "14", color: showAtt ? "#fff" : C.green, border: `1px solid ${C.green}`, borderRadius: 20, padding: "4px 14px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
+                ⛪ {fam.lifeGroup} {showAtt ? "· hide attendance" : "· view 90-day attendance"}
+              </button>
+            )}
           </div>
           <button onClick={onClose} style={{ background: "none", border: "none", color: C.muted, fontSize: 20, cursor: "pointer" }}>×</button>
         </div>
         <div style={{ padding: "14px 22px 22px" }}>
+          {showAtt && (
+            <div style={{ background: C.bg, border: `1px solid ${C.green}44`, borderRadius: 10, padding: 14, marginTop: 4 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10, flexWrap: "wrap", gap: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{fam.lifeGroup} — Last 90 Days</span>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: attended / (att.length || 1) >= 0.7 ? C.green : C.gold }}>{attended} of {att.length} Sundays · {Math.round(attended / (att.length || 1) * 100)}%</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(86px, 1fr))", gap: 5 }}>
+                {att.map(a => (
+                  <div key={a.d} style={{ textAlign: "center", padding: "6px 4px", borderRadius: 7, background: a.p ? C.green + "14" : C.red + "0e", border: `1px solid ${a.p ? C.green + "55" : C.red + "33"}` }}>
+                    <div style={{ fontSize: 11.5, color: C.muted }}>{fmtDate(a.d)}</div>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: a.p ? C.green : C.red }}>{a.p ? "✓" : "✗"}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <Sect t="Household" />
           <Row l="Address" v={fam.address} />
           <Row l="Joined Church" v={fam.joined ? fmtDate(fam.joined) : ""} />
