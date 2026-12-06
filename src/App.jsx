@@ -906,7 +906,7 @@ function LGJoinedUsTab({ group }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
-          <div style={{ fontWeight: 800, color: C.text, fontSize: 16 }}>Joined Us Today</div>
+          <div style={{ fontWeight: 800, color: C.text, fontSize: 16 }}>Visitors</div>
           <div style={{ fontSize: 13.5, color: C.muted, marginTop: 3 }}>Track guests and first-time visitors · {visitors.length} on file</div>
         </div>
         <Btn onClick={() => setShowForm(!showForm)}>+ Add Visitor</Btn>
@@ -1580,7 +1580,7 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
             {/* Sub-tabs */}
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {(hasTracking
-                ? ["quick view","lg today","deep dive","roster","list pull","joined us","follow-up","prayer","events","teaching","attendance"]
+                ? ["quick view","lg today","deep dive","roster","list pull","visitors","follow-up","prayer","events","teaching","attendance"]
                 : ["roster","list pull","events","teaching"]
               ).map(t => (
                 <button key={t} onClick={() => setLgTab(t)} style={{ background: lgTab===t?C.accent:C.card, color: lgTab===t?"#fff":C.muted, border: `1px solid ${lgTab===t?C.accent:C.border}`, borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t.startsWith("lg ") ? "LG" + t.slice(2) : t}</button>
@@ -1598,7 +1598,7 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
             {lgTab === "list pull" && <LGExportTab group={group} />}
 
             {/* ── Joined Us tab ── */}
-            {lgTab === "joined us" && <LGJoinedUsTab group={group} />}
+            {lgTab === "visitors" && <LGJoinedUsTab group={group} />}
 
             {/* ── Prayer tab ── */}
             {lgTab === "prayer" && <LGPrayerTab group={group} prayerRequests={prayerRequests} setPrayerRequests={setPrayerRequests} />}
