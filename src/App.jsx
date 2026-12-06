@@ -4,7 +4,8 @@ import {
   SEED_PRAYER, SEED_EVENTS, SEED_TRANSACTIONS,
   SEED_CAMPAIGNS, SEED_ANNOUNCEMENTS, BUDGETS,
   LG_MEETINGS, LG_ATTENDANCE, MINISTRY_ROSTERS, DEACON_FAMILIES,
-  PAYROLL, BUDGET_HISTORY, GIVING_HISTORY, FAMILY_DETAILS
+  PAYROLL, BUDGET_HISTORY, GIVING_HISTORY, FAMILY_DETAILS,
+  WORSHIP_WEEKLY, LG_WEEKLY, FM_WEEKLY
 } from "./data.js";
 
 // ── Persistent storage hook ───────────────────────────────────────────────────
@@ -375,7 +376,9 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
 }
 
 // ── Administrative ────────────────────────────────────────────────────────────
-function Administrative({ events, setEvents, title = "Administrative", subtitle = "Church calendar, events & coordination" }) {
+function Administrative({ events, setEvents, title = "Calendar & Events", subtitle = "Full church calendar — month view, scheduling & coordination" }) {
+  const [calView, setCalView] = useState("calendar"); // calendar | list
+  const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return [n.getFullYear(), n.getMonth()]; });
   const [modal, setModal] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
@@ -409,7 +412,60 @@ function Administrative({ events, setEvents, title = "Administrative", subtitle 
           ))}
         </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
+      <div style={{ display: "flex", gap: 8 }}>
+        {["calendar", "list"].map(v => (
+          <button key={v} onClick={() => setCalView(v)} style={{ background: calView === v ? C.accent : C.card, color: calView === v ? "#fff" : C.muted, border: `1px solid ${calView === v ? C.accent : C.border}`, borderRadius: 8, padding: "7px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{v} view</button>
+        ))}
+      </div>
+
+      {calView === "calendar" && (() => {
+        const [cy, cm] = calMonth;
+        const monthName = new Date(cy, cm, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+        const firstDow = new Date(cy, cm, 1).getDay();
+        const daysIn = new Date(cy, cm + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < firstDow; i++) cells.push(null);
+        for (let d = 1; d <= daysIn; d++) cells.push(d);
+        const iso = d => `${cy}-${String(cm + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const todayIso = today();
+        const move = dir => setCalMonth(([y, m]) => { const n = new Date(y, m + dir, 1); return [n.getFullYear(), n.getMonth()]; });
+        return (
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <button onClick={() => move(-1)} style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 8, padding: "5px 14px", fontSize: 15, cursor: "pointer", color: C.text }}>‹</button>
+              <span style={{ fontSize: 16, fontWeight: 800, color: C.text }}>{monthName}</span>
+              <button onClick={() => move(1)} style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 8, padding: "5px 14px", fontSize: 15, cursor: "pointer", color: C.text }}>›</button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 4 }}>
+              {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => <div key={d} style={{ textAlign: "center", fontSize: 11, fontWeight: 700, color: C.muted, textTransform: "uppercase", padding: "2px 0" }}>{d}</div>)}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+              {cells.map((d, i) => {
+                if (!d) return <div key={"e" + i} />;
+                const dayEvents = events.filter(e => e.date === iso(d));
+                const isToday = iso(d) === todayIso;
+                return (
+                  <div key={d} onClick={() => { if (!dayEvents.length) { setForm({ ...emptyForm, date: iso(d) }); setModal(true); } }}
+                    style={{ minHeight: 76, background: isToday ? C.accent + "0e" : C.bg, border: `1px solid ${isToday ? C.accent : C.border}`, borderRadius: 8, padding: "4px 5px", cursor: dayEvents.length ? "default" : "pointer", minWidth: 0 }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 700, color: isToday ? C.accent : C.muted }}>{d}</div>
+                    {dayEvents.slice(0, 3).map(e => (
+                      <div key={e.id} onClick={ev => { ev.stopPropagation(); setForm({ ...e, attendees: String(e.attendees) }); setModal(true); }}
+                        title={e.title + " · " + e.time}
+                        style={{ marginTop: 2, background: (typeColor[e.type] || C.accent) + "18", color: typeColor[e.type] || C.accent, border: `1px solid ${(typeColor[e.type] || C.accent)}44`, borderRadius: 5, padding: "1px 5px", fontSize: 10.5, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer" }}>
+                        {e.title}
+                      </div>
+                    ))}
+                    {dayEvents.length > 3 && <div style={{ fontSize: 10, color: C.muted, marginTop: 1 }}>+{dayEvents.length - 3} more</div>}
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: 11.5, color: C.muted, marginTop: 10 }}>Click an event to edit it · click an empty day to add an event on that date</div>
+          </div>
+        );
+      })()}
+
+      {calView === "list" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
         {filtered.map(e => (
           <div key={e.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -429,7 +485,7 @@ function Administrative({ events, setEvents, title = "Administrative", subtitle 
             </div>
           </div>
         ))}
-      </div>
+      </div>}
       {modal && (
         <Modal title={form.id ? "Edit Event" : "New Event"} onClose={() => setModal(false)}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -2685,6 +2741,7 @@ function HRFile({ member, onClose, onSave, onDelete, colorFor }) {
 }
 
 function HR({ staff, setStaff, title = "Pastors, Elders, and Staff", subtitle = "Click any person to open their file", belongs = null, defaultDept = "" }) {
+  const [lgWeek, setLgWeek]         = useState(null); // expanded LG week (date string)
   const [search, setSearch]         = useState("");
   const [filterStatus, setFilter]   = useState("All");
   const [selectedId, setSelectedId] = useState(null);
@@ -2718,9 +2775,95 @@ function HR({ staff, setStaff, title = "Pastors, Elders, and Staff", subtitle = 
         <Btn onClick={() => { setAddForm(empty); setAddModal(true); }}>+ Add Staff</Btn>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+      <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "200px repeat(3, minmax(0, 1fr))", gap: 12, alignItems: "stretch" }}>
         <StatCard icon="👔" label={title} value={people.length} color={C.accent} onClick={() => setFilter("All")} />
+
+        {/* Worship attendance — last 6 weeks, most recent first */}
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Worship Attendance · 6 wks</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {WORSHIP_WEEKLY.map(w => (
+              <div key={w.date} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                <span style={{ fontSize: 12, color: C.muted }}>{fmtDate(w.date)}</span>
+                <span style={{ fontSize: 11, color: C.dim }}>{w.s830} + {w.s1100}</span>
+                <span style={{ fontSize: 13, fontWeight: 800, color: C.accent }}>{w.total}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Life group stats — click a week to break out per group */}
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Life Group Stats · click a week</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {LG_WEEKLY.map(w => (
+              <div key={w.date} onClick={() => setLgWeek(lgWeek === w.date ? null : w.date)}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, cursor: "pointer", padding: "1px 6px", borderRadius: 6, background: lgWeek === w.date ? C.green + "14" : "transparent", border: `1px solid ${lgWeek === w.date ? C.green : "transparent"}` }}>
+                <span style={{ fontSize: 12, color: C.muted }}>{fmtDate(w.date)}</span>
+                <span style={{ fontSize: 13, fontWeight: 800, color: C.green }}>{w.total} present</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Family ministry attendance — last 6 weeks */}
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px", overflowX: "auto" }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Family Ministries · 6 wks</div>
+          <table style={{ borderCollapse: "collapse", fontSize: 11.5, width: "100%" }}>
+            <thead><tr>{["Wk","HS","MS","Kids","Pre","Nur","YA"].map(h => <th key={h} style={{ textAlign: h === "Wk" ? "left" : "right", color: C.muted, fontWeight: 700, padding: "1px 4px" }}>{h}</th>)}</tr></thead>
+            <tbody>
+              {FM_WEEKLY.map(w => (
+                <tr key={w.date}>
+                  <td style={{ color: C.muted, padding: "1px 4px", whiteSpace: "nowrap" }}>{fmtDate(w.date).replace("/2026", "")}</td>
+                  {[w.hs, w.ms, w.kids, w.pre, w.nur, w.ya].map((v, i) => <td key={i} style={{ textAlign: "right", fontWeight: 700, color: C.text, padding: "1px 4px" }}>{v}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      {/* Expanded life group week breakout */}
+      {lgWeek && (() => {
+        const w = LG_WEEKLY.find(x => x.date === lgWeek);
+        if (!w) return null;
+        return (
+          <div style={{ background: C.card, border: `1px solid ${C.green}44`, borderRadius: 10, padding: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>Life Groups — Week of {fmtDate(w.date)}</span>
+              <button onClick={() => setLgWeek(null)} style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", fontSize: 18 }}>×</button>
+            </div>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead><tr style={{ background: C.accent }}>
+                  {["Life Group", "Present", "Absent", "Attendance", "Prayer Requests"].map(h => <th key={h} style={{ textAlign: h === "Life Group" ? "left" : "right", padding: "7px 12px", color: "#fff", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", whiteSpace: "nowrap" }}>{h}</th>)}
+                </tr></thead>
+                <tbody>
+                  {w.groups.map((g, i) => {
+                    const pct = Math.round(g.present / (g.present + g.absent) * 100);
+                    return (
+                      <tr key={g.group} style={{ background: i % 2 ? C.bg : C.card, borderTop: `1px solid ${C.border}` }}>
+                        <td style={{ padding: "7px 12px", fontWeight: 600 }}>{g.group}</td>
+                        <td style={{ padding: "7px 12px", textAlign: "right", color: C.green, fontWeight: 700 }}>{g.present}</td>
+                        <td style={{ padding: "7px 12px", textAlign: "right", color: g.absent > 3 ? C.red : C.muted, fontWeight: 700 }}>{g.absent}</td>
+                        <td style={{ padding: "7px 12px", textAlign: "right", fontWeight: 700, color: pct >= 75 ? C.green : pct >= 55 ? C.gold : C.red }}>{pct}%</td>
+                        <td style={{ padding: "7px 12px", textAlign: "right" }}>{g.prayers}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr style={{ borderTop: `2px solid ${C.accent}`, background: C.accent + "0c", fontWeight: 800 }}>
+                    <td style={{ padding: "8px 12px" }}>Total</td>
+                    <td style={{ padding: "8px 12px", textAlign: "right" }}>{w.groups.reduce((s, g) => s + g.present, 0)}</td>
+                    <td style={{ padding: "8px 12px", textAlign: "right" }}>{w.groups.reduce((s, g) => s + g.absent, 0)}</td>
+                    <td style={{ padding: "8px 12px", textAlign: "right" }}></td>
+                    <td style={{ padding: "8px 12px", textAlign: "right" }}>{w.groups.reduce((s, g) => s + g.prayers, 0)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Active filter chip */}
       {filterStatus !== "All" && (
@@ -3249,7 +3392,7 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
 const TABS = [
   { id:"dashboard", label:"Dashboard",      icon:"🏠" },
   { id:"hr",        label:"Pastors, Elders, and Staff",  icon:"👔" },
-  { id:"admin",     label:"Administrative", icon:"📅" },
+  { id:"admin",     label:"Calendar & Events", icon:"📅" },
   { id:"family",     label:"Family Ministries", icon:"⛪" },
   { id:"lifegroups", label:"Life Groups",       icon:"👥" },
   { id:"deacons",    label:"Deacons",           icon:"🤝" },
@@ -3271,6 +3414,7 @@ const isElderPerson = p => {
 // ── Root ──────────────────────────────────────────────────────────────────────
 // ── Access control (demo-grade: gates the UI; real security needs a server) ──
 const ACCOUNTS = [
+  { id: "rex",              pw: "Demo26!",      name: "Rex Russell",         role: "leadership" },
   { id: "landon.dees",      pw: "Shepherd26!",  name: "Landon Dees",         role: "leadership" },
   { id: "jeremy.dooley",    pw: "Shepherd26!",  name: "Jeremy Dooley",       role: "leadership" },
   { id: "drew.smith",       pw: "Shepherd26!",  name: "Dr. Drew Smith",      role: "leadership" },
@@ -3318,6 +3462,7 @@ function LoginScreen({ onLogin }) {
           <div style={{ marginTop: 20, background: C.bg, border: `1px dashed ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Demo Logins</div>
             <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.7 }}>
+              Demo (full access): <b>rex</b> / <b>Demo26!</b><br />
               Pastors & elders: <b>landon.dees</b> / <b>Shepherd26!</b><br />
               Staff: <b>staff</b> / <b>NorthPointe26</b> · Members: <b>member</b> / <b>northpointe</b>
             </div>
