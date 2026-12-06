@@ -699,7 +699,7 @@ function LGQuickView({ group, prayerRequests, meetings, onNavigate }) {
           ["🚨","Follow-Up Needed",atRisk,C.red,"deep dive"],
           ["⭐","Consistent",consistent,C.gold,"deep dive"],
           ["🙏","Prayer",groupPrayers.length,C.purple,"prayer"],
-          ["📅","Meetings",windowMeetings.length,C.accent2,"meetings"],
+          ["📅","Meetings",windowMeetings.length,C.accent2,"attendance"],
         ].map(([icon,label,value,color,dest]) => (
           <div key={label} onClick={() => onNavigate && onNavigate(dest)}
             style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", cursor: "pointer", transition: "all 0.15s" }}
@@ -1580,7 +1580,7 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
             {/* Sub-tabs */}
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {(hasTracking
-                ? ["quick view","lg today","deep dive","roster","list pull","joined us","follow-up","prayer","events","teaching","attendance","meetings"]
+                ? ["quick view","lg today","deep dive","roster","list pull","joined us","follow-up","prayer","events","teaching","attendance"]
                 : ["roster","list pull","events","teaching"]
               ).map(t => (
                 <button key={t} onClick={() => setLgTab(t)} style={{ background: lgTab===t?C.accent:C.card, color: lgTab===t?"#fff":C.muted, border: `1px solid ${lgTab===t?C.accent:C.border}`, borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t.startsWith("lg ") ? "LG" + t.slice(2) : t}</button>
@@ -1691,32 +1691,6 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
             )}
 
             {/* ── Meetings tab ── */}
-            {lgTab === "meetings" && hasTracking && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 18px", marginBottom: 4 }}>
-                  <div style={{ fontSize: 13, color: C.dim }}>Click any meeting to see the full present/absent list</div>
-                </div>
-                {[...LG_MEETINGS].reverse().map(m => {
-                  const pct = Math.round(m.count / group.members.length * 100);
-                  return (
-                    <div key={m.id} onClick={() => setMeetingDetail(m)}
-                      style={{ padding: "14px 18px", background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div>
-                        <div style={{ fontWeight: 700, color: C.text, fontSize: 15 }}>{fmtDate(m.date)}</div>
-                        <div style={{ fontSize: 13, color: C.muted, marginTop: 3 }}>{m.count} of {group.members.length} present · {group.members.length - m.count} absent</div>
-                      </div>
-                      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                        <div style={{ width: 120, background: C.border, borderRadius: 99, height: 8 }}>
-                          <div style={{ width: pct + "%", background: pct >= 75 ? C.green : pct >= 55 ? C.gold : C.red, height: "100%", borderRadius: 99 }} />
-                        </div>
-                        <span style={{ fontSize: 15, fontWeight: 700, color: pct >= 75 ? C.green : pct >= 55 ? C.gold : C.red, minWidth: 40, textAlign: "right" }}>{pct}%</span>
-                        <span style={{ color: C.muted }}>›</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
 
             {/* ── Follow-Up tab ── */}
             {lgTab === "follow-up" && hasTracking && (
