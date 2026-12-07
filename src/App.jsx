@@ -849,9 +849,21 @@ function LGDeepDiveTab({ group }) {
   const notHere = group.members.filter(m => !presentIds.includes(m.id)).sort(byLast);
 
   const att = m => LG_ATTENDANCE[String(m.id)] || { pct: 0, consecAbsent: 0, attended: 0, absent: 0 };
-  const consistentlyHere   = group.members.filter(m => att(m).pct >= 85).sort((a, b) => att(b).pct - att(a).pct || byLast(a, b));
-  const consistentlyAbsent = group.members.filter(m => att(m).pct <= 40).sort((a, b) => att(a).pct - att(b).pct || byLast(a, b));
-  const followUpNeeded     = group.members.filter(m => att(m).consecAbsent >= 2 && att(m).pct > 40).sort((a, b) => att(b).consecAbsent - att(a).consecAbsent || byLast(a, b));
+  const [hereThresh, setHereThresh]     = useState(80); // attended ≥ X% of meetings
+  const [absentThresh, setAbsentThresh] = useState(60); // absent ≥ X% of meetings
+  const [fuThresh, setFuThresh]         = useState(50); // missed ≥ X% of the last 4 weeks
+  const PCTS = [30, 40, 50, 60, 70, 80, 90, 100];
+  const missed4 = m => { const r = (att(m).record || []).slice(-4); return r.length ? Math.round(r.filter(x => !x).length / r.length * 100) : 0; };
+  const consistentlyHere   = group.members.filter(m => att(m).pct >= hereThresh).sort((a, b) => att(b).pct - att(a).pct || byLast(a, b));
+  const consistentlyAbsent = group.members.filter(m => (100 - att(m).pct) >= absentThresh).sort((a, b) => att(a).pct - att(b).pct || byLast(a, b));
+  const followUpNeeded     = group.members.filter(m => missed4(m) >= fuThresh && (100 - att(m).pct) < absentThresh).sort((a, b) => missed4(b) - missed4(a) || byLast(a, b));
+
+  const PctSelect = ({ value, onChange, options = PCTS }) => (
+    <select value={value} onChange={e => onChange(+e.target.value)} onClick={e => e.stopPropagation()}
+      style={{ ...inputStyle, width: 74, padding: "3px 6px", fontSize: 12.5, fontWeight: 700, flex: "none" }}>
+      {options.map(p => <option key={p} value={p}>{p}%</option>)}
+    </select>
+  );
 
   // Compact row: just the name (and a check for the Here column)
   const NameRow = ({ m, check }) => (
@@ -861,12 +873,13 @@ function LGDeepDiveTab({ group }) {
     </div>
   );
 
-  const Col = ({ label, color, list, check, empty }) => (
+  const Col = ({ label, color, list, check, empty, control }) => (
     <div style={{ background: C.card, border: `1px solid ${color}33`, borderRadius: 10, padding: "12px 10px", minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, padding: "0 2px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: control ? 6 : 8, padding: "0 2px" }}>
         <span style={{ fontSize: 12.5, fontWeight: 700, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
         <span style={{ fontSize: 11.5, fontWeight: 700, color, background: color + "16", borderRadius: 9, padding: "0 7px", flexShrink: 0 }}>{list.length}</span>
       </div>
+      {control && <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, padding: "0 2px", flexWrap: "wrap" }}>{control}</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         {list.map(m => <NameRow key={m.id} m={m} check={check} />)}
         {list.length === 0 && <div style={{ fontSize: 12, color: C.muted, fontStyle: "italic", padding: "2px 4px" }}>{empty || "None"}</div>}
@@ -887,9 +900,12 @@ function LGDeepDiveTab({ group }) {
       <div className="np-5col" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 10, alignItems: "start" }}>
         <Col label="Here Today"          color={C.green} list={here}               check   empty="No one marked yet" />
         <Col label="Not Here Today"      color={C.red}   list={notHere}            empty="Everyone is here!" />
-        <Col label="Consistently Here"   color={C.green} list={consistentlyHere} />
-        <Col label="Consistently Absent" color={C.red}   list={consistentlyAbsent} empty="None — great sign" />
-        <Col label="Follow-Up Needed"    color={C.gold}  list={followUpNeeded}     empty="All caught up" />
+        <Col label="Consistently Here"   color={C.green} list={consistentlyHere}
+          control={<><span style={{ fontSize: 11.5, color: C.muted, fontWeight: 600 }}>here ≥</span><PctSelect value={hereThresh} onChange={setHereThresh} /></>} />
+        <Col label="Consistently Absent" color={C.red}   list={consistentlyAbsent} empty="None — great sign"
+          control={<><span style={{ fontSize: 11.5, color: C.muted, fontWeight: 600 }}>absent ≥</span><PctSelect value={absentThresh} onChange={setAbsentThresh} /></>} />
+        <Col label="Follow-Up Needed"    color={C.gold}  list={followUpNeeded}     empty="All caught up"
+          control={<><span style={{ fontSize: 11.5, color: C.muted, fontWeight: 600 }}>missed ≥</span><PctSelect value={fuThresh} onChange={setFuThresh} options={[25, 50, 75, 100]} /><span style={{ fontSize: 11.5, color: C.muted, fontWeight: 600 }}>of last 4 wks</span></>} />
       </div>
     </div>
   );
