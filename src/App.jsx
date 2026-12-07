@@ -543,7 +543,19 @@ function MemberDetailPanel({ member, onClose, prayerRequests, meetings }) {
     )
   );
   const attColor = p => p >= 90 ? C.green : p >= 70 ? C.gold : C.red;
-  const statusColor = { Active: C.accent, Answered: C.green, Praise: C.gold };
+  const statusColor = { Active: C.accent, Ongoing: C.purple, Update: C.gold, Answered: C.green, Praise: C.gold };
+  const [lookback, setLookback] = useState(365); // days back from last Sunday
+  const PRAYER_LOOKBACKS = [
+    { label: "1 Week", days: 7 }, { label: "2 Weeks", days: 14 }, { label: "4 Weeks", days: 28 },
+    { label: "2 Months", days: 61 }, { label: "90 Days", days: 90 }, { label: "6 Months", days: 183 },
+    { label: "1 Year", days: 365 }, { label: "All Time", days: 36500 },
+  ];
+  // Sunday that starts each request's week (weeks run Sunday-Saturday)
+  const weekOf = iso => {
+    const d = new Date(iso + "T12:00:00");
+    d.setDate(d.getDate() - d.getDay());
+    return d.toISOString().slice(0, 10);
+  };
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000b", zIndex: 1000, display: "flex", justifyContent: "flex-end" }}
@@ -1043,7 +1055,19 @@ function LGJoinedUsTab({ group }) {
 function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
   const [modal, setModal] = useState(false);
   const [pform, setPform] = useState({ requester:"", request:"", category:"Health", private:false });
-  const statusColor = { Active: C.accent, Answered: C.green, Praise: C.gold };
+  const statusColor = { Active: C.accent, Ongoing: C.purple, Update: C.gold, Answered: C.green, Praise: C.gold };
+  const [lookback, setLookback] = useState(365); // days back from last Sunday
+  const PRAYER_LOOKBACKS = [
+    { label: "1 Week", days: 7 }, { label: "2 Weeks", days: 14 }, { label: "4 Weeks", days: 28 },
+    { label: "2 Months", days: 61 }, { label: "90 Days", days: 90 }, { label: "6 Months", days: 183 },
+    { label: "1 Year", days: 365 }, { label: "All Time", days: 36500 },
+  ];
+  // Sunday that starts each request's week (weeks run Sunday-Saturday)
+  const weekOf = iso => {
+    const d = new Date(iso + "T12:00:00");
+    d.setDate(d.getDate() - d.getDay());
+    return d.toISOString().slice(0, 10);
+  };
 
   const groupPrayers = prayerRequests.filter(p =>
     p.group === group.name ||
@@ -1070,7 +1094,7 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
         <Btn color={C.purple} onClick={() => setModal(true)}>+ Prayer Request</Btn>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 12 }}>
-        {[["🙏","Total",groupPrayers.length,C.purple],["✅","Answered",groupPrayers.filter(p=>p.status==="Answered").length,C.green],["⏳","Active",groupPrayers.filter(p=>p.status==="Active").length,C.accent],["🌟","Praise",groupPrayers.filter(p=>p.status==="Praise").length,C.gold]].map(([icon,label,val,color]) => (
+        {[["🙏","Total Requests",groupPrayers.length,C.purple],["⏳","Active & Ongoing",groupPrayers.filter(p=>p.status==="Active"||p.status==="Ongoing").length,C.accent],["📝","Updates",groupPrayers.filter(p=>p.status==="Update").length,C.gold]].map(([icon,label,val,color]) => (
           <div key={label} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", textAlign: "center" }}>
             <div style={{ fontSize: 20 }}>{icon}</div>
             <div style={{ fontSize: 19, fontWeight: 700, color, marginTop: 3 }}>{val}</div>
@@ -1085,9 +1109,30 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
           <div style={{ fontSize: 13.5, color: C.muted }}>Add the first prayer request for {group.name}</div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {[...groupPrayers].sort((a,b)=>b.date.localeCompare(a.date)).map(p => (
-            <div key={p.id} style={{ background: C.card, border: `1px solid ${p.status==="Answered"?C.green+"44":C.border}`, borderRadius: 12, padding: "16px 18px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>Look Back</span>
+            <select value={lookback} onChange={e => setLookback(+e.target.value)} style={{ ...inputStyle, width: 140 }}>
+              {PRAYER_LOOKBACKS.map(lb => <option key={lb.days} value={lb.days}>{lb.label}</option>)}
+            </select>
+          </div>
+          {(() => {
+            const cutoff = new Date(Date.now() - lookback * 86400000).toISOString().slice(0, 10);
+            const inWindow = groupPrayers.filter(p => p.date >= cutoff);
+            const byWeek = {};
+            for (const p of inWindow) { const w = weekOf(p.date); (byWeek[w] = byWeek[w] || []).push(p); }
+            const weeks = Object.keys(byWeek).sort().reverse();
+            if (!weeks.length) return <div style={{ fontSize: 13.5, color: C.muted, fontStyle: "italic" }}>No prayer requests in this window.</div>;
+            return weeks.map(w => (
+              <div key={w}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: C.accent }}>Week of {fmtDate(w)}</span>
+                  <span style={{ flex: 1, height: 1, background: C.border }} />
+                  <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>{byWeek[w].length} request{byWeek[w].length !== 1 ? "s" : ""}</span>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {byWeek[w].sort((a, b) => b.date.localeCompare(a.date)).map(p => (
+            <div key={p.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "16px 18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                   <span style={{ fontWeight: 700, color: C.text }}>{p.private ? "Anonymous" : <PName name={p.requester} />}</span>
@@ -1104,13 +1149,17 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
                 </div>
               )}
               <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                {["Active","Answered","Praise"].map(s => (
+                {["Active","Ongoing","Update"].map(s => (
                   <button key={s} onClick={() => setPrayerRequests(ps => ps.map(x => x.id === p.id ? { ...x, status: s } : x))}
                     style={{ background: p.status===s?(statusColor[s]+"22"):"transparent", border: `1px solid ${p.status===s?statusColor[s]:C.border}`, color: p.status===s?statusColor[s]:C.muted, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{s}</button>
                 ))}
               </div>
-            </div>
-          ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ));
+          })()}
         </div>
       )}
       {modal && (
