@@ -67,6 +67,12 @@ const GROUP_DEACON = {
 };
 const fmtPct = (a, b) => b ? Math.round((a / b) * 100) + "%" : "0%";
 const today = () => new Date().toISOString().slice(0, 10);
+// Compact zero-padded date for tight tables: 01/08/26
+const fmtDateShort = (d) => {
+  const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[2]}/${m[3]}/${m[1].slice(2)}` : fmtDate(d);
+};
+
 // All dates display as MM/DD/YYYY, always.
 const fmtDate = (d) => {
   if (!d) return "";
@@ -2780,13 +2786,13 @@ function HR({ staff, setStaff, title = "Pastors, Elders, and Staff", subtitle = 
 
         {/* Worship attendance — last 6 weeks, most recent first */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Worship Attendance · 6 wks</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Worship Attendance — Last 6 Weeks</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 5, fontVariantNumeric: "tabular-nums" }}>
             {WORSHIP_WEEKLY.map(w => (
-              <div key={w.date} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontSize: 12, color: C.muted }}>{fmtDate(w.date)}</span>
-                <span style={{ fontSize: 11, color: C.dim }}>{w.s830} + {w.s1100}</span>
-                <span style={{ fontSize: 13, fontWeight: 800, color: C.accent }}>{w.total}</span>
+              <div key={w.date} style={{ display: "grid", gridTemplateColumns: "62px 1fr 48px", gap: 8, alignItems: "baseline" }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: C.muted }}>{fmtDateShort(w.date)}</span>
+                <span style={{ fontSize: 11.5, color: C.dim, textAlign: "right" }}>{w.s830} + {w.s1100}</span>
+                <span style={{ fontSize: 13.5, fontWeight: 800, color: C.accent, textAlign: "right" }}>{w.total}</span>
               </div>
             ))}
           </div>
@@ -2794,13 +2800,13 @@ function HR({ staff, setStaff, title = "Pastors, Elders, and Staff", subtitle = 
 
         {/* Life group stats — click a week to break out per group */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Life Group Stats · click a week</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Life Group Stats — View by Week</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, fontVariantNumeric: "tabular-nums" }}>
             {LG_WEEKLY.map(w => (
               <div key={w.date} onClick={() => setLgWeek(lgWeek === w.date ? null : w.date)}
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, cursor: "pointer", padding: "1px 6px", borderRadius: 6, background: lgWeek === w.date ? C.green + "14" : "transparent", border: `1px solid ${lgWeek === w.date ? C.green : "transparent"}` }}>
-                <span style={{ fontSize: 12, color: C.muted }}>{fmtDate(w.date)}</span>
-                <span style={{ fontSize: 13, fontWeight: 800, color: C.green }}>{w.total} present</span>
+                style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 8, alignItems: "baseline", cursor: "pointer", padding: "2px 8px", borderRadius: 6, background: lgWeek === w.date ? C.green + "14" : "transparent", border: `1px solid ${lgWeek === w.date ? C.green : "transparent"}` }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: C.muted }}>{fmtDateShort(w.date)}</span>
+                <span style={{ fontSize: 13.5, fontWeight: 800, color: C.green, textAlign: "right" }}>{w.total} present</span>
               </div>
             ))}
           </div>
@@ -2808,14 +2814,14 @@ function HR({ staff, setStaff, title = "Pastors, Elders, and Staff", subtitle = 
 
         {/* Family ministry attendance — last 6 weeks */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px", overflowX: "auto" }}>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Family Ministries · 6 wks</div>
-          <table style={{ borderCollapse: "collapse", fontSize: 11.5, width: "100%" }}>
-            <thead><tr>{["Wk","HS","MS","Kids","Pre","Nur","YA"].map(h => <th key={h} style={{ textAlign: h === "Wk" ? "left" : "right", color: C.muted, fontWeight: 700, padding: "1px 4px" }}>{h}</th>)}</tr></thead>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Family Ministries — Last 6 Weeks</div>
+          <table style={{ borderCollapse: "collapse", fontSize: 12, width: "100%", fontVariantNumeric: "tabular-nums" }}>
+            <thead><tr>{["Week","HS","MS","Kids","Pre","Nur","YA"].map(h => <th key={h} style={{ textAlign: h === "Week" ? "left" : "right", color: C.muted, fontWeight: 700, padding: "2px 5px", borderBottom: `1px solid ${C.border}` }}>{h}</th>)}</tr></thead>
             <tbody>
               {FM_WEEKLY.map(w => (
                 <tr key={w.date}>
-                  <td style={{ color: C.muted, padding: "1px 4px", whiteSpace: "nowrap" }}>{fmtDate(w.date).replace("/2026", "")}</td>
-                  {[w.hs, w.ms, w.kids, w.pre, w.nur, w.ya].map((v, i) => <td key={i} style={{ textAlign: "right", fontWeight: 700, color: C.text, padding: "1px 4px" }}>{v}</td>)}
+                  <td style={{ color: C.muted, fontWeight: 600, padding: "3px 5px", whiteSpace: "nowrap" }}>{fmtDateShort(w.date)}</td>
+                  {[w.hs, w.ms, w.kids, w.pre, w.nur, w.ya].map((v, i) => <td key={i} style={{ textAlign: "right", fontWeight: 700, color: C.text, padding: "3px 5px" }}>{v}</td>)}
                 </tr>
               ))}
             </tbody>
