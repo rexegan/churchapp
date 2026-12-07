@@ -1347,6 +1347,26 @@ function LGEventsTab({ group }) {
 }
 
 // ── LG Teaching Hub ───────────────────────────────────────────────────────────
+// Curated video resource library for life group teaching (real public sites)
+const VIDEO_LIBRARY = [
+  { title: "BibleProject", url: "https://bibleproject.com/explore/", source: "bibleproject.com", category: "Bible Study", desc: "Free animated book overviews, themes, and word studies — great 5-10 minute discussion starters." },
+  { title: "RightNow Media", url: "https://www.rightnowmedia.org", source: "rightnowmedia.org", category: "Series Library", desc: "Huge streaming library of group studies (church subscription) — Francis Chan, Matt Chandler, J.D. Greear, and more." },
+  { title: "The Chosen", url: "https://watch.thechosen.tv", source: "thechosen.tv", category: "Series", desc: "Free multi-season series on the life of Jesus — episode-by-episode discussion guides available." },
+  { title: "Alpha Film Series", url: "https://alphausa.org/alpha-film-series/", source: "alphausa.org", category: "Evangelism", desc: "Video series exploring the basics of the Christian faith — built for group conversation." },
+  { title: "Christianity Explored", url: "https://www.christianityexplored.org", source: "christianityexplored.org", category: "Evangelism", desc: "Seven-week video journey through Mark's Gospel for seekers and new believers." },
+  { title: "Look at the Book (John Piper)", url: "https://www.desiringgod.org/labs", source: "desiringgod.org", category: "Bible Study", desc: "Short screen-draw studies walking phrase by phrase through Scripture." },
+  { title: "Ligonier Teaching Series", url: "https://www.ligonier.org/learn/series", source: "ligonier.org", category: "Theology", desc: "R.C. Sproul and Ligonier teachers on doctrine, church history, and apologetics." },
+  { title: "The Gospel Coalition — Courses", url: "https://www.thegospelcoalition.org/courses/", source: "thegospelcoalition.org", category: "Theology", desc: "Free video courses on books of the Bible, theology, and ministry." },
+  { title: "Lifeway Smallgroup Studies", url: "https://www.lifeway.com/en/shop/bible-studies", source: "lifeway.com", category: "Series Library", desc: "Video-based group studies with leader guides and member books." },
+  { title: "The Art of Marriage (FamilyLife)", url: "https://www.familylife.com/art-of-marriage/", source: "familylife.com", category: "Marriage & Family", desc: "Six-session video event on God's design for marriage." },
+  { title: "Paul Tripp Ministries", url: "https://www.paultripp.com/video", source: "paultripp.com", category: "Marriage & Family", desc: "Short videos on marriage, parenting, and everyday gospel living." },
+  { title: "Crazy Love (Francis Chan)", url: "https://www.crazylove.org/videos", source: "crazylove.org", category: "Discipleship", desc: "Francis Chan videos and study content on wholehearted discipleship." },
+  { title: "Eyewitness Bible Series", url: "https://eyewitnessbible.org", source: "eyewitnessbible.org", category: "Series", desc: "Free first-person monologue videos through books of the Bible — strong discussion springboards." },
+  { title: "The Bible Recap", url: "https://www.thebiblerecap.com", source: "thebiblerecap.com", category: "Bible Study", desc: "Daily recap videos/podcasts pairing with a chronological read-through plan." },
+  { title: "Explore God", url: "https://www.exploregod.com/videos", source: "exploregod.com", category: "Apologetics", desc: "Short, honest videos on life's big questions — built for skeptic-friendly discussion." },
+  { title: "Village Church Resources", url: "https://www.tvcresources.net", source: "tvcresources.net", category: "Sermons & Studies", desc: "Free sermons, studies, and group guides from The Village Church." },
+];
+
 function LGTeachingTab({ group }) {
   const [teachSessions, setTeachSessions] = useStored("cos2-lg-teaching-" + group.id, []);
   const [videoLinks, setVideoLinks] = useStored("cos2-lg-videos-" + group.id, []);
@@ -1433,8 +1453,29 @@ function LGTeachingTab({ group }) {
 
       {subTab === "videos" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 18 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, marginBottom: 4 }}>Video Library — Recommended for Life Groups</div>
+            <div style={{ fontSize: 12.5, color: C.muted, marginBottom: 14 }}>Click any resource to open the site in a new tab.</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 10 }}>
+              {VIDEO_LIBRARY.map(v => (
+                <a key={v.title} href={v.url} target="_blank" rel="noreferrer"
+                  style={{ display: "block", background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px", textDecoration: "none", minWidth: 0 }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = C.accent; e.currentTarget.style.boxShadow = "0 4px 14px rgba(15,23,42,0.08)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.boxShadow = "none"; }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 4 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{v.title}</span>
+                    <span style={{ fontSize: 14, color: C.accent, flexShrink: 0 }}>↗</span>
+                  </div>
+                  <div style={{ marginBottom: 6 }}><Badge label={v.category} color={C.purple} /></div>
+                  <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5 }}>{v.desc}</div>
+                  <div style={{ fontSize: 11.5, color: C.accent, fontWeight: 600, marginTop: 6 }}>{v.source}</div>
+                </a>
+              ))}
+            </div>
+          </div>
+
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ fontSize: 13.5, color: C.muted }}>{videoLinks.length} video{videoLinks.length !== 1 ? "s" : ""}</div>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>{group.name} Saved Videos · {videoLinks.length}</div>
             <Btn onClick={() => setShowVideoForm(!showVideoForm)}>+ Add Video</Btn>
           </div>
           {showVideoForm && (
