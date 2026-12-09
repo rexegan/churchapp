@@ -388,8 +388,8 @@ function Administrative({ events, setEvents, title = "Calendar & Events", subtit
   const [modal, setModal] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
-  const types = ["All","Worship","Meeting","Youth","Study","Outreach"];
-  const typeColor = { Worship: C.accent, Meeting: C.purple, Youth: C.pink, Study: C.green, Outreach: C.accent2 };
+  const types = ["All","Worship","Meeting","Youth","Bible Study","Outreach"];
+  const typeColor = { Worship: C.accent, Meeting: C.purple, Youth: C.pink, "Bible Study": C.green, Study: C.green, Outreach: C.accent2 };
   const emptyForm = { title:"", date:today(), time:"10:00 AM", location:"", type:"Worship", lead:"", attendees:"", notes:"" };
   const [form, setForm] = useState(emptyForm);
 
@@ -503,7 +503,7 @@ function Administrative({ events, setEvents, title = "Calendar & Events", subtit
             <Inp label="Location" value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <Sel label="Type" value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}>
-                {["Worship","Meeting","Youth","Study","Outreach"].map(t => <option key={t}>{t}</option>)}
+                {["Worship","Meeting","Youth","Bible Study","Outreach"].map(t => <option key={t}>{t}</option>)}
               </Sel>
               <Inp label="Lead" value={form.lead} onChange={e => setForm(f => ({ ...f, lead: e.target.value }))} />
             </div>
@@ -3599,7 +3599,7 @@ export default function NorthPointeApp() {
   const [campaigns,     setCampaigns]     = useStored("cos2-campaigns",     SEED_CAMPAIGNS);
   const [announcements, setAnnouncements] = useStored("cos2-announcements", SEED_ANNOUNCEMENTS);
   const [prayerRequests,setPrayerRequests]= useStored("cos2-prayer-v4",     SEED_PRAYER);
-  const [events,        setEvents]        = useStored("cos2-events-v14",   SEED_EVENTS);
+  const [events,        setEvents]        = useStored("cos2-events-v15",   SEED_EVENTS);
   const [open,          setOpen]          = useState(true);
   const [personName,    setPersonName]    = useState(null);
   // Roster guarantee, every load: each person from the official roster always
