@@ -279,10 +279,10 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
       <div>
         <div style={{ fontSize: 12, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.09em", marginBottom: 12 }}>People & Community</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+          <StatCard icon="👔" label="Pastors, Elders & Staff" value={staff.length} color={C.accent2} onClick={() => setTab("hr")} />
           <StatCard icon="👥" label="Life Groups"        value={lifeGroups.length}                                       color={C.accent}  onClick={() => setTab("lifegroups")} />
           <StatCard icon="⛪" label="Ministries"         value={ministries.filter(m => m.status === "Active").length}   color={C.green}   onClick={() => setTab("family")} />
           <StatCard icon="🙏" label="Prayer Requests" value={activePrayers}                                           color={C.purple}  onClick={() => setTab("prayerpage")} />
-          <StatCard icon="👔" label="Pastors & Elders"   value={staff.filter(s => s.status === "Active" && /pastor|elder/i.test(s.role || "")).length} color={C.accent2} onClick={() => setTab("hr")} />
         </div>
       </div>
 
