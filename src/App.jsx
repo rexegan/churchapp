@@ -281,7 +281,7 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
           <StatCard icon="👥" label="Life Groups"        value={lifeGroups.length}                                       color={C.accent}  onClick={() => setTab("lifegroups")} />
           <StatCard icon="⛪" label="Ministries"         value={ministries.filter(m => m.status === "Active").length}   color={C.green}   onClick={() => setTab("family")} />
-          <StatCard icon="🙏" label="Prayer Requests" value={activePrayers}                                           color={C.purple}  onClick={() => setTab("lifegroups")} />
+          <StatCard icon="🙏" label="Prayer Requests" value={activePrayers}                                           color={C.purple}  onClick={() => setTab("prayerpage")} />
           <StatCard icon="👔" label="Pastors & Elders"   value={staff.filter(s => s.status === "Active" && /pastor|elder/i.test(s.role || "")).length} color={C.accent2} onClick={() => setTab("hr")} />
         </div>
       </div>
@@ -310,7 +310,7 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
             <h3 style={{ fontWeight: 600, color: C.text, fontSize: 15, margin: 0 }}>Prayer Requests</h3>
-            <button onClick={() => setTab("lifegroups")} style={{ fontSize: 12, color: C.accent, background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>View all →</button>
+            <button onClick={() => setTab("prayerpage")} style={{ fontSize: 12, color: C.accent, background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>View all →</button>
           </div>
           {activeByGroup.length === 0 && <p style={{ color: C.muted, fontSize: 13 }}>No active prayer requests.</p>}
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -3500,6 +3500,85 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
   );
 }
 
+// Weekly deacon care updates sent by the pastor (sample)
+const PASTOR_UPDATES = [
+  { date: "2026-12-06", from: "Landon Dees", note: "Deacons — strong week of care. Please keep the Ragland family front and center as Joyce's biopsy results come this week. Team 3, John Love is coordinating meals.", items: ["Joyce Ragland (Love LG) — biopsy results expected this week; meals scheduled M/W/F", "Kathy Aylwin (Russell LG) — shoulder rehab going well; cards appreciated", "Linda Pemberton (Keaton LG) — knee replacement 1/5; pre-op visit needed from Team 1", "Praise: Cole Bennett (Jennings LG) — one month into the new job and thriving"] },
+  { date: "2026-11-29", from: "Landon Dees", note: "Thank you to every team for Thanksgiving-week check-ins — 31 families contacted. A few carry-overs below need another touch before Christmas.", items: ["Meredith Ostler (Dickinson LG) — first Christmas since losing her mom; Team 3 visit planned", "Toby Neuman (Snow LG) — traveling through the holidays; pray for family connection", "Hastings family (Keaton LG) — Doug's father settling into memory care in Cleburne", "Benevolence: two families assisted this month; follow-up visits assigned"] },
+  { date: "2026-11-22", from: "Landon Dees", note: "Shorter list this week with the holiday. Please confirm your team's Christmas care assignments by Dec 1.", items: ["Mercer 60th anniversary (Barnes LG) Dec 12 — Team 2 arranging the reception", "Cody & Erin Marsh (Saathoff LG) — baby due in March; meal train starts February", "Brett Colvin (Smith LG) — unspoken request; continued prayer"] },
+  { date: "2026-11-15", from: "Landon Dees", note: "Deacon teams, our widows list has grown to 14 — please review your assignments and make one contact each before Thanksgiving.", items: ["Widow check-ins: all four teams, one contact per widow by 11/25", "Kathy Aylwin (Russell LG) — surgery 11/18; Team 4 covering rides to rehab", "New family: the Vandivers visited three weeks running — Team 1 welcome visit"] },
+  { date: "2026-11-08", from: "Landon Dees", note: "Grateful for how Team 2 carried the Barnes group this week. Child dedication families below may be new to care — introduce yourselves.", items: ["Six child-dedication families — each team takes one or two introductions", "Hank Mercer (Barnes LG) — recovering from a fall, no fractures; praise", "Blood drive follow-up: 41 donors; thank-you notes going out"] },
+  { date: "2026-11-01", from: "Landon Dees", note: "Baptism Sunday! Four baptized — deacons, connect each one to a life group this month.", items: ["4 baptisms — life group placement within 30 days (names in your team folders)", "Operation Christmas Child — collection runs through 11/23", "Fall Back reminder went out; no pastoral items carried over this week"] },
+  { date: "2026-10-25", from: "Landon Dees", note: "Churchwide prayer morning was powerful — 240 in the sanctuary. Carry these requests into your weekly contacts.", items: ["Churchwide prayer follow-ups distributed to team leads", "Men's retreat decisions: 9 men took next steps — deacon follow-up assigned", "Dunaway family — job loss; benevolence review Tuesday"] },
+  { date: "2026-10-18", from: "Landon Dees", note: "Good engagement at Discerning Truth. A few guests asked for follow-up conversations — leads, check your lists.", items: ["5 guest follow-ups from Discerning Truth — Team 3 and Team 4", "Scarbrough family — Mike's mother on hospice in Abilene; pray and check in", "Preteen serve day permission forms due — remind your families"] },
+];
+
+// ── Full prayer requests page (opened from the dashboard) ───────────────────
+function PrayerPage({ prayerRequests, lifeGroups, goBack }) {
+  const active = prayerRequests.filter(p => p.status === "Active" || p.status === "Ongoing");
+  const sorted = [...prayerRequests].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div>
+        <button onClick={goBack} style={{ background: "none", border: "none", color: C.muted, fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0, marginBottom: 8 }}>← Back to Dashboard</button>
+        <h1 style={{ fontSize: 23, fontWeight: 700, color: C.text, letterSpacing: "-0.01em" }}>Prayer Requests</h1>
+        <p style={{ color: C.muted, marginTop: 4, fontSize: 14.5 }}>Every request church-wide, with the pastor's weekly deacon care updates</p>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+        <StatCard icon="🙏" label="Total Requests"   value={prayerRequests.length} color={C.purple} />
+        <StatCard icon="⏳" label="Active & Ongoing" value={active.length}          color={C.accent} />
+        <StatCard icon="📝" label="Updates"          value={prayerRequests.filter(p => p.status === "Update").length} color={C.gold} />
+      </div>
+
+      <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, alignItems: "start" }}>
+        {/* All requests */}
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 18 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, marginBottom: 12 }}>All Requests ({sorted.length})</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 620, overflowY: "auto" }}>
+            {sorted.map(p => (
+              <div key={p.id} style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 9, padding: "10px 14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+                  <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{p.private ? "Anonymous" : <PName name={p.requester} />}</span>
+                  <span style={{ fontSize: 12, color: C.muted }}>{fmtDate(p.date)}</span>
+                </div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                  {p.group && <Badge label={p.group} color={C.accent} />}
+                  {p.group && GROUP_DEACON[p.group] && <Badge label={"Deacon: " + GROUP_DEACON[p.group]} color={C.gold} />}
+                </div>
+                <div style={{ fontSize: 13, color: C.dim, lineHeight: 1.5 }}>{p.request}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Weekly deacon care updates */}
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 18 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, marginBottom: 2 }}>Deacon Care Updates — Week by Week</div>
+          <div style={{ fontSize: 12.5, color: C.muted, marginBottom: 12 }}>Sent by the pastor to all deacon teams each Sunday</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxHeight: 620, overflowY: "auto" }}>
+            {PASTOR_UPDATES.map(u => (
+              <div key={u.date} style={{ background: C.bg, border: `1px solid ${C.accent}33`, borderRadius: 10, padding: "12px 16px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: C.accent }}>Week of {fmtDate(u.date)}</span>
+                  <span style={{ fontSize: 12, color: C.muted }}>from <PName name={u.from} style={{ fontWeight: 600 }} /></span>
+                </div>
+                <div style={{ fontSize: 13, color: C.text, lineHeight: 1.55, marginBottom: 8 }}>{u.note}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  {u.items.map((it, i) => (
+                    <div key={i} style={{ display: "flex", gap: 8, fontSize: 12.5, color: C.dim, lineHeight: 1.5 }}>
+                      <span style={{ color: C.accent, flexShrink: 0 }}>•</span><span>{it}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Sidebar nav ───────────────────────────────────────────────────────────────
 const TABS = [
   { id:"dashboard", label:"Dashboard",      icon:"🏠" },
@@ -3591,7 +3670,8 @@ export default function NorthPointeApp() {
   const isLeadership = authUser?.role === "leadership";
   const visibleTabs = TABS.filter(t => isLeadership || !LEADERSHIP_ONLY_TABS.includes(t.id));
   const [storedTab,     setTab]           = useStored("cos2-tab",           "dashboard");
-  const tab = visibleTabs.some(t => t.id === storedTab) ? storedTab : "dashboard"; // migrate away from removed/blocked tab ids
+  const HIDDEN_ROUTES = ["prayerpage"];
+  const tab = (visibleTabs.some(t => t.id === storedTab) || HIDDEN_ROUTES.includes(storedTab)) ? storedTab : "dashboard"; // migrate away from removed/blocked tab ids
   const [staff,         setStaff]         = useStored("cos2-staff-v3",      SEED_STAFF);
   const [ministries,    setMinistries]    = useStored("cos2-ministries",    SEED_MINISTRIES);
   const [lifeGroups,    setLifeGroups]    = useStored("cos2-lifegroups-v8", SEED_LIFE_GROUPS);
@@ -3689,6 +3769,7 @@ export default function NorthPointeApp() {
         {tab === "lifegroups" && <LifeGroupsPage lifeGroups={lifeGroups} prayerRequests={prayerRequests} setPrayerRequests={setPrayerRequests} />}
         {tab === "family"     && <FamilyMinistries />}
         {tab === "deacons"    && <Deacons />}
+        {tab === "prayerpage" && <PrayerPage prayerRequests={prayerRequests} lifeGroups={lifeGroups} goBack={() => setTab("dashboard")} />}
         {tab === "events"     && <Administrative events={events} setEvents={setEvents} title="Events" subtitle="All church events — schedule, coordinate & track attendance" />}
         {tab === "finance"   && isLeadership && <Finance transactions={transactions} setTransactions={setTransactions} />}
         {tab === "hr"        && <HR staff={staff} setStaff={setStaff} title="Pastors, Elders, and Staff" subtitle="Click any person to open their file" />}
