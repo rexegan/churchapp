@@ -2283,6 +2283,22 @@ function FamilyCard({ label, deacon, onClose }) {
   const [showAtt, setShowAtt] = useState(false);
   const att = fam.attendance || [];
   const attended = att.filter(a => a.p).length;
+  // Kids added by hand are stored per family and merged with the seed list
+  const [famExtras, setFamExtras] = useStored("cos2-family-extras", {});
+  const addedKids = famExtras[label]?.kids || [];
+  const kids = [...(fam.kids || []), ...addedKids];
+  const [kidForm, setKidForm] = useState(null); // { first, last, age }
+  const ministryFor = age => age <= 2 ? "Nursery" : age <= 5 ? "Preschool" : age <= 10 ? "Kids" : age <= 13 ? "Middle School" : age <= 18 ? "High School" : "Young Adults";
+  function saveKid() {
+    if (!kidForm.first.trim() || !kidForm.last.trim()) return;
+    const age = +kidForm.age || 0;
+    const kid = { name: kidForm.first.trim() + " " + kidForm.last.trim(), age, ministry: ministryFor(age) };
+    setFamExtras(x => ({ ...x, [label]: { ...(x[label] || {}), kids: [...(x[label]?.kids || []), kid] } }));
+    setKidForm(null);
+  }
+  function removeKid(name) {
+    setFamExtras(x => ({ ...x, [label]: { ...(x[label] || {}), kids: (x[label]?.kids || []).filter(k => k.name !== name) } }));
+  }
   const Sect = ({ t }) => <div style={{ fontSize: 12, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.09em", marginTop: 16, marginBottom: 8 }}>{t}</div>;
   const Row = ({ l, v }) => (
     <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 8, padding: "6px 0", borderBottom: `1px solid ${C.border}` }}>
@@ -2339,14 +2355,37 @@ function FamilyCard({ label, deacon, onClose }) {
             </div>
           ))}
 
-          <Sect t={"Children (" + fam.kids.length + ")"} />
-          {fam.kids.length === 0 && <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No children on file.</div>}
-          {fam.kids.map(k => (
-            <div key={k.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 12px", background: C.bg, borderRadius: 8, border: `1px solid ${C.border}`, marginBottom: 5 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}>{k.name} <span style={{ color: C.muted, fontWeight: 400 }}>· age {k.age}</span></span>
-              <Badge label={k.ministry} color={k.ministry === "High School" ? C.purple : k.ministry === "Middle School" ? C.accent2 : k.ministry === "Young Adults" ? C.dim : C.green} />
+          <Sect t={"Children (" + kids.length + ")"} />
+          {kids.length === 0 && <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No children on file.</div>}
+          {kids.map(k => {
+            const added = addedKids.some(a => a.name === k.name);
+            return (
+              <div key={k.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 12px", background: C.bg, borderRadius: 8, border: `1px solid ${C.border}`, marginBottom: 5 }}>
+                <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}><PName name={k.name} /> <span style={{ color: C.muted, fontWeight: 400 }}>· age {k.age}</span></span>
+                <span style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
+                  <Badge label={k.ministry} color={k.ministry === "High School" ? C.purple : k.ministry === "Middle School" ? C.accent2 : k.ministry === "Young Adults" ? C.dim : C.green} />
+                  {added && <button onClick={() => removeKid(k.name)} title="Remove" style={{ background: "none", border: "none", color: C.muted, fontSize: 15, cursor: "pointer", lineHeight: 1 }}>×</button>}
+                </span>
+              </div>
+            );
+          })}
+          {kidForm ? (
+            <div style={{ background: C.bg, border: `1px dashed ${C.accent}66`, borderRadius: 8, padding: 12, marginTop: 4 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 70px", gap: 8 }}>
+                <input placeholder="First name" value={kidForm.first} onChange={e => setKidForm(f => ({ ...f, first: e.target.value }))} style={inputStyle} />
+                <input placeholder="Last name" value={kidForm.last} onChange={e => setKidForm(f => ({ ...f, last: e.target.value }))} style={inputStyle} />
+                <input placeholder="Age" type="number" value={kidForm.age} onChange={e => setKidForm(f => ({ ...f, age: e.target.value }))} style={inputStyle} />
+              </div>
+              {kidForm.age && <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>Will file under: <b style={{ color: C.accent }}>{ministryFor(+kidForm.age || 0)}</b></div>}
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 10 }}>
+                <Btn small outline color={C.muted} onClick={() => setKidForm(null)}>Cancel</Btn>
+                <Btn small onClick={saveKid}>Save Child</Btn>
+              </div>
             </div>
-          ))}
+          ) : (
+            <button onClick={() => setKidForm({ first: "", last: last, age: "" })}
+              style={{ alignSelf: "flex-start", background: "none", border: "none", color: C.accent, fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "4px 0" }}>+ Add Child</button>
+          )}
 
           <div style={{ display: "flex", gap: 8, marginTop: 16, justifyContent: "flex-end", flexWrap: "wrap" }}>
             {fam.adults[0]?.cell && <a href={"sms:" + fam.adults[0].cell} style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "7px 14px", textDecoration: "none", fontSize: 13, fontWeight: 600 }}>💬 Text</a>}
