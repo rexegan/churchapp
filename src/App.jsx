@@ -851,16 +851,52 @@ function LGDeepDiveTab({ group }) {
   };
   const lastFirst = n => { const p = n.trim().split(" "); return p.slice(-1)[0] + ", " + p.slice(0, -1).join(" "); };
 
-  // Today's marks if any exist; otherwise fall back to the most recent recorded meeting
+  // ── Historical date picker: Year (2016-2026) · Month · Sunday ──
   const latestMeeting = LG_MEETINGS[LG_MEETINGS.length - 1];
-  const usingToday = session.present.length > 0;
-  const presentIds = usingToday ? session.present : (latestMeeting?.attendees || []);
-  const sourceDate = usingToday ? session.date : latestMeeting?.date;
+  const latestDate = latestMeeting?.date || today();
+  const [selYear,  setSelYear]  = useState(+latestDate.slice(0, 4));
+  const [selMonth, setSelMonth] = useState(+latestDate.slice(5, 7)); // 1-12
+  const [selDate,  setSelDate]  = useState(latestDate);
+  const YEARS = Array.from({ length: 11 }, (_, i) => 2026 - i);
+  const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const sundaysIn = (y, mo) => {
+    const out = [];
+    const d = new Date(y, mo - 1, 1);
+    d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+    while (d.getMonth() === mo - 1) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); }
+    return out;
+  };
+  const monthSundays = sundaysIn(selYear, selMonth);
+  const activeDate = monthSundays.includes(selDate) ? selDate : (monthSundays[monthSundays.length - 1] || latestDate);
+
+  // Attendance for any Sunday: real meeting data when it exists, otherwise a
+  // stable per-member sample derived from their attendance profile
+  const meetingByDate = {};
+  for (const m of LG_MEETINGS) meetingByDate[m.date] = m;
+  const h01 = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+  const baseProb = m => (LG_ATTENDANCE[String(m.id)]?.pct ?? m.attendance ?? 70) / 100;
+  const attendedOn = (m, date) => meetingByDate[date] ? meetingByDate[date].attendees.includes(m.id) : h01(m.id + "|" + date) < baseProb(m);
+
+  // 12-Sunday window ending at the selected date drives all the pattern columns
+  const windowSundays = [];
+  { const d = new Date(activeDate + "T12:00:00"); for (let i = 0; i < 12; i++) { windowSundays.unshift(d.toISOString().slice(0, 10)); d.setDate(d.getDate() - 7); } }
+  const winRec = {};
+  for (const m of group.members) winRec[m.id] = windowSundays.map(s => attendedOn(m, s));
+  const att = m => {
+    const r = winRec[m.id] || [];
+    const a = r.filter(Boolean).length;
+    let c = 0; for (let i = r.length - 1; i >= 0; i--) { if (r[i]) break; c++; }
+    return { pct: r.length ? Math.round(a / r.length * 100) : 0, consecAbsent: c, record: r, attended: a, absent: r.length - a };
+  };
+
+  // Live LG Today marks only apply when viewing the newest Sunday
+  const viewingLatest = activeDate === latestDate;
+  const usingToday = viewingLatest && session.present.length > 0;
+  const presentIds = usingToday ? session.present : group.members.filter(m => attendedOn(m, activeDate)).map(m => m.id);
+  const sourceDate = usingToday ? session.date : activeDate;
 
   const here    = group.members.filter(m => presentIds.includes(m.id)).sort(byLast);
   const notHere = group.members.filter(m => !presentIds.includes(m.id)).sort(byLast);
-
-  const att = m => LG_ATTENDANCE[String(m.id)] || { pct: 0, consecAbsent: 0, attended: 0, absent: 0 };
   const [hereThresh, setHereThresh]     = useState(80); // attended ≥ X% of meetings
   const [absentThresh, setAbsentThresh] = useState(60); // absent ≥ X% of meetings
   const [fuThresh, setFuThresh]         = useState(50); // missed ≥ X% of the last 4 weeks
@@ -901,10 +937,21 @@ function LGDeepDiveTab({ group }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div style={{ fontSize: 15.5, fontWeight: 700, color: C.text }}>Deep Dive — {fmtDate(sourceDate)}</div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <select value={selYear} onChange={e => { setSelYear(+e.target.value); }} style={{ ...inputStyle, width: 86, padding: "6px 8px", fontSize: 13, fontWeight: 700, flex: "none" }}>
+            {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <select value={selMonth} onChange={e => { setSelMonth(+e.target.value); }} style={{ ...inputStyle, width: 120, padding: "6px 8px", fontSize: 13, fontWeight: 700, flex: "none" }}>
+            {MONTH_NAMES.map((mn, i) => <option key={mn} value={i + 1}>{mn}</option>)}
+          </select>
+          <select value={activeDate} onChange={e => setSelDate(e.target.value)} style={{ ...inputStyle, width: 130, padding: "6px 8px", fontSize: 13, fontWeight: 700, flex: "none" }}>
+            {monthSundays.map(s => <option key={s} value={s}>Sun {fmtDate(s)}</option>)}
+          </select>
+        </div>
         <div style={{ fontSize: 12.5, color: C.muted }}>
-          {usingToday ? "Live from LG Today" : "Most recent recorded meeting"} · {here.length} of {group.members.length} present
+          {usingToday ? "Live from LG Today" : (meetingByDate[activeDate] ? "Recorded meeting" : "Historical sample")} · {here.length} of {group.members.length} present
         </div>
       </div>
 
