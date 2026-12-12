@@ -1279,21 +1279,21 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                   <span style={{ fontWeight: 700, color: C.text }}>{p.private ? "Anonymous" : <PName name={p.requester} />}</span>
                   <Badge label={p.category} color={C.accent} />
-                  <Badge label={p.status} color={statusColor[p.status]||C.muted} />
+                  {(p.status === "Answered" || p.status === "Follow-Up") ? <span style={{ background: C.green + "14", color: C.green, border: `1.5px solid ${C.green}`, borderRadius: 5, padding: "2px 10px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" }}>{p.status}</span> : <Badge label={p.status} color={statusColor[p.status]||C.muted} />}
                 </div>
                 <span style={{ fontSize: 13, color: C.muted, flexShrink: 0 }}>{fmtDate(p.date)}</span>
               </div>
               <p style={{ fontSize: 13, color: C.dim, lineHeight: 1.6, margin: 0 }}>{p.request}</p>
               {p.followUpNote && (
                 <div style={{ marginTop: 10, padding: "10px 14px", background: C.green+"11", borderRadius: 9 }}>
-                  <div style={{ fontSize: 11, color: C.green, fontWeight: 700, marginBottom: 4 }}>FOLLOW-UP</div>
-                  <div style={{ fontSize: 12, color: C.dim }}>{p.followUpNote}</div>
+                  <div style={{ fontSize: 11, color: C.green, fontWeight: 800, marginBottom: 4 }}>FOLLOW-UP</div>
+                  <div style={{ fontSize: 12, color: C.green, fontWeight: 700 }}>{p.followUpNote}</div>
                 </div>
               )}
               <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                {["Active","Ongoing"].map(s => (
+                {["Active","Ongoing","Answered"].map(s => (
                   <button key={s} onClick={() => setPrayerRequests(ps => ps.map(x => x.id === p.id ? { ...x, status: s } : x))}
-                    style={{ background: p.status===s?(statusColor[s]+"22"):"transparent", border: `1px solid ${p.status===s?statusColor[s]:C.border}`, color: p.status===s?statusColor[s]:C.muted, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{s}</button>
+                    style={{ background: p.status===s?(statusColor[s]+"22"):"transparent", border: `${s==="Answered"?"1.5px":"1px"} solid ${p.status===s?statusColor[s]:(s==="Answered"?C.green:C.border)}`, color: p.status===s?statusColor[s]:(s==="Answered"?C.green:C.muted), borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: s==="Answered"?800:700, cursor: "pointer" }}>{s}</button>
                 ))}
                 <button onClick={() => { setUpdateOpen(updateOpen === p.id ? null : p.id); setUpdateText(""); }}
                   style={{ background: "#ffffff", border: `1.5px solid ${C.text}`, color: C.text, borderRadius: 6, padding: "4px 12px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
