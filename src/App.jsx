@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext } from "react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 import {
   SEED_STAFF, SEED_MINISTRIES, SEED_LIFE_GROUPS,
   SEED_PRAYER, SEED_EVENTS, SEED_TRANSACTIONS,
@@ -3898,6 +3898,10 @@ export default function NorthPointeApp() {
   const [peopleExtras,  setPeopleExtras]  = useStored("cos2-people", {});
   const [deaconsDir]                      = useStored("cos2-deacons-v2", SEED_DEACONS);
 
+  // Every tab change starts the new page at the top
+  const mainRef = useRef(null);
+  useEffect(() => { mainRef.current?.scrollTo?.(0, 0); window.scrollTo(0, 0); }, [tab]);
+
   if (!authUser) return <LoginScreen onLogin={setAuthUser} />;
 
   return (
@@ -3937,7 +3941,7 @@ export default function NorthPointeApp() {
           {open ? "◀" : "▶"}
         </button>
       </aside>
-      <main className="np-main" style={{ flex: 1, padding: "28px 32px", overflowY: "auto", minWidth: 0 }}>
+      <main ref={mainRef} className="np-main" style={{ flex: 1, padding: "28px 32px", overflowY: "auto", minWidth: 0 }}>
         {tab === "dashboard" && <Dashboard staff={staff} ministries={ministries} transactions={transactions} events={events} campaigns={campaigns} prayerRequests={prayerRequests} lifeGroups={lifeGroups} setTab={setTab} showFinance={isLeadership} />}
         {tab === "admin"     && <Administrative events={events} setEvents={setEvents} />}
         {tab === "lifegroups" && <LifeGroupsPage lifeGroups={lifeGroups} prayerRequests={prayerRequests} setPrayerRequests={setPrayerRequests} />}
