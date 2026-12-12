@@ -1092,7 +1092,7 @@ function VisitorCard({ visitor, group, onClose }) {
           <Row l="Invited By" v={visitor.invitedBy ? <PName name={visitor.invitedBy} style={{ fontWeight: 700, color: C.accent }} /> : ""} />
           <Row l="Connection" v={visitor.connection} />
           <Row l="Life Group" v={group.name} />
-          <Row l="Connected Deacon" v={deacon ? <><PName name={deacon} style={{ fontWeight: 700, color: C.gold }} /><span style={{ color: C.muted }}> — shepherds {group.name} families</span></> : ""} />
+          <Row l="Connected Deacon" v={deacon ? <PName name={deacon} style={{ fontWeight: 700, color: C.text }} /> : ""} />
 
           <Sect t={"Other NorthPointe Connections (" + matches.length + ")"} />
           {matches.length === 0 && <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No other members found with the {surname.charAt(0).toUpperCase() + surname.slice(1)} family name.</div>}
