@@ -282,7 +282,7 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
           <StatCard icon="👔" label="Pastors, Elders & Staff" value={staff.length} color={C.accent2} onClick={() => setTab("hr")} />
           <StatCard icon="👥" label="Life Groups"        value={lifeGroups.length}                                       color={C.accent}  onClick={() => setTab("lifegroups")} />
           <StatCard icon="⛪" label="Ministries"         value={ministries.filter(m => m.status === "Active").length}   color={C.green}   onClick={() => setTab("family")} />
-          <StatCard icon="🙏" label="Prayer Requests" value={activePrayers}                                           color={C.purple}  onClick={() => setTab("prayerpage")} />
+          <StatCard icon="🙏" label="Prayer Requests" value={activePrayers}                                           color={C.text}  onClick={() => setTab("prayerpage")} />
         </div>
       </div>
 
@@ -323,7 +323,7 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   {prayers.map(p => (
                     <div key={p.id} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "8px 12px", background: C.bg, borderRadius: 9, border: `1px solid ${C.border}` }}>
-                      <span style={{ flexShrink: 0, color: C.purple, display: "flex", paddingTop: 2 }}><Icon glyph="🙏" size={15} /></span>
+                      <span style={{ flexShrink: 0, color: C.text, display: "flex", paddingTop: 2 }}><Icon glyph="🙏" size={15} /></span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 600, color: C.text, fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.private ? "Anonymous" : <PName name={p.requester || "Member"} />}</div>
                         <div style={{ fontSize: 12.5, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.request || p.title || ""}</div>
@@ -772,7 +772,7 @@ function LGQuickView({ group, prayerRequests, meetings, onNavigate }) {
           ["📊","Avg Attend.",avgPct+"%",attColor(avgPct),"deep dive"],
           ["🚨","Follow-Up Needed",atRisk,C.red,"deep dive"],
           ["⭐","Consistent",consistent,C.gold,"deep dive"],
-          ["🙏","Prayer",groupPrayers.length,C.purple,"prayer"],
+          ["🙏","Prayer Requests",groupPrayers.length,C.text,"prayer"],
           ["📅","Meetings",windowMeetings.length,C.accent2,"attendance"],
         ].map(([icon,label,value,color,dest]) => (
           <div key={label} onClick={() => onNavigate && onNavigate(dest)}
@@ -1229,7 +1229,7 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
         <Btn color={C.purple} onClick={() => setModal(true)}>+ Prayer Request</Btn>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 12 }}>
-        {[["🙏","Total Requests",groupPrayers.length,C.purple],["⏳","Active & Ongoing",groupPrayers.filter(p=>p.status==="Active"||p.status==="Ongoing").length,C.accent],["📝","Updates",groupPrayers.filter(p=>p.status==="Update").length,C.gold]].map(([icon,label,val,color]) => (
+        {[["🙏","Total Requests",groupPrayers.length,C.text],["⏳","Active & Ongoing",groupPrayers.filter(p=>p.status==="Active"||p.status==="Ongoing").length,C.accent],["📝","Updates",groupPrayers.filter(p=>p.status==="Update").length,C.gold]].map(([icon,label,val,color]) => (
           <div key={label} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", textAlign: "center" }}>
             <div style={{ fontSize: 20 }}>{icon}</div>
             <div style={{ fontSize: 19, fontWeight: 700, color, marginTop: 3 }}>{val}</div>
@@ -1891,7 +1891,7 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
                 ? ["quick view","lg today","deep dive","roster","list pull","visitors","follow-up","prayer","events","teaching","attendance"]
                 : ["roster","list pull","events","teaching"]
               ).map(t => (
-                <button key={t} onClick={() => setLgTab(t)} style={{ background: lgTab===t?C.accent:C.card, color: lgTab===t?"#fff":C.muted, border: `1px solid ${lgTab===t?C.accent:C.border}`, borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t.startsWith("lg ") ? "LG" + t.slice(2) : t}</button>
+                <button key={t} onClick={() => setLgTab(t)} style={{ background: lgTab===t?C.accent:C.card, color: lgTab===t?"#fff":C.muted, border: `1px solid ${lgTab===t?C.accent:C.border}`, borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t.startsWith("lg ") ? "LG" + t.slice(2) : t === "prayer" ? "prayer requests" : t}</button>
               ))}
             </div>
 
@@ -3699,7 +3699,7 @@ function PrayerPage({ prayerRequests, lifeGroups, goBack }) {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-        <StatCard icon="🙏" label="Total Requests"   value={prayerRequests.length} color={C.purple} />
+        <StatCard icon="🙏" label="Total Requests"   value={prayerRequests.length} color={C.text} />
         <StatCard icon="⏳" label="Active & Ongoing" value={active.length}          color={C.accent} />
         <StatCard icon="📝" label="Updates"          value={prayerRequests.filter(p => p.status === "Update").length} color={C.gold} />
       </div>
