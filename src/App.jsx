@@ -543,7 +543,7 @@ function MemberDetailPanel({ member, onClose, prayerRequests, meetings }) {
     )
   );
   const attColor = p => p >= 90 ? C.green : p >= 70 ? C.gold : C.red;
-  const statusColor = { Active: C.accent, Ongoing: C.purple, Update: C.gold, Answered: C.green, Praise: C.gold };
+  const statusColor = { Active: C.accent, Ongoing: C.dim, Update: C.gold, Answered: C.green, Praise: C.gold };
   const [lookback, setLookback] = useState(365); // days back from last Sunday
   const PRAYER_LOOKBACKS = [
     { label: "1 Week", days: 7 }, { label: "2 Weeks", days: 14 }, { label: "4 Weeks", days: 28 },
@@ -1190,7 +1190,7 @@ function LGJoinedUsTab({ group }) {
 function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
   const [modal, setModal] = useState(false);
   const [pform, setPform] = useState({ requester:"", request:"", category:"Health", private:false });
-  const statusColor = { Active: C.accent, Ongoing: C.purple, Update: C.gold, Answered: C.green, Praise: C.gold };
+  const statusColor = { Active: C.accent, Ongoing: C.dim, Update: C.gold, Answered: C.green, Praise: C.gold };
   const [lookback, setLookback] = useState(365); // days back from last Sunday
   const PRAYER_LOOKBACKS = [
     { label: "1 Week", days: 7 }, { label: "2 Weeks", days: 14 }, { label: "4 Weeks", days: 28 },
@@ -1226,7 +1226,7 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
           <div style={{ fontWeight: 800, color: C.text, fontSize: 16 }}>Prayer Requests</div>
           <div style={{ fontSize: 13.5, color: C.muted, marginTop: 3 }}>{group.name} · {groupPrayers.length} requests</div>
         </div>
-        <Btn color={C.purple} onClick={() => setModal(true)}>+ Prayer Request</Btn>
+        <Btn color={C.text} onClick={() => setModal(true)}>+ Prayer Request</Btn>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 12 }}>
         {[["🙏","Total Requests",groupPrayers.length,C.text],["⏳","Active & Ongoing",groupPrayers.filter(p=>p.status==="Active"||p.status==="Ongoing").length,C.accent],["📝","Updates",groupPrayers.filter(p=>p.status==="Update").length,C.gold]].map(([icon,label,val,color]) => (
@@ -1311,7 +1311,7 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
             </label>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <Btn outline color={C.muted} onClick={() => setModal(false)}>Cancel</Btn>
-              <Btn color={C.purple} onClick={savePrayer}>Submit</Btn>
+              <Btn color={C.text} onClick={savePrayer}>Submit</Btn>
             </div>
           </div>
         </Modal>
