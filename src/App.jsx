@@ -1363,8 +1363,23 @@ const LG_EVENT_TYPES = [
   { value:"other", icon:"📌", label:"Other" },
 ];
 
+// Seed events (sample) — keyed by life group id
+const LG_EVENT_SEED = {
+  1: [
+    { id: 9201, title: "LifeGroup Christmas Breakfast", type: "breakfast", date: "2026-12-20", time: "8:45 AM", location: "NorthPointe Campus – Rm 201", host: "Rex & Jeanene Russell",
+      description: "Full breakfast spread before class the Sunday before Christmas. Sign-up sheet on the room door: Whitakers bringing breakfast casseroles (2), Hooks bringing cinnamon rolls, Palmers on fruit trays, Kendricks on juice/coffee cups. Russells supply the coffee urns and paper goods. Setup crew (Scarbroughs + Barnetts) arrive 8:15. We'll eat at 8:45 sharp so teaching starts on time at 9:45 — short devotional from Luke 2 between plates.",
+      rsvpList: [], notes: "Headcount by Dec 17 for table setup. Bring a wrapped $10 white-elephant gift if you want in on the game after class. Cleanup done by 11:05 for second service.", status: "upcoming" },
+    { id: 9202, title: "Game Night at the Hastys'", type: "game night", date: "2027-01-16", time: "6:00 PM", location: "Shane & Ashley Hasty's home — 412 Boling Ranch Rd, Joshua", host: "Shane & Ashley Hasty",
+      description: "Bring-a-snack game night. Tables for Codenames, Rook, 42 (dominoes — Gary Killian defending his title), and Catan in the back room for the serious crowd. Kids welcome — the Hastys' game room downstairs will have a movie and popcorn with two student-ministry babysitters (love offering for them at the door). Chili and cornbread provided by the hosts; bring a snack or dessert to share and your own drinks.",
+      rsvpList: [], notes: "Park along the north side of Boling Ranch Rd — leave the driveway for the Aylwins and Renauds. Text Ashley for the gate code. Wrap up around 9:30.", status: "upcoming" },
+    { id: 9203, title: "Men's Retreat — Glen Rose", type: "retreat", date: "2027-02-20", time: "4:00 PM", location: "Riverbend Retreat Center, Glen Rose, TX", host: "Rex Russell & Mike Scarbrough",
+      description: "Friday 4 PM through Saturday 4 PM at Riverbend Retreat Center on the Brazos. Theme: 'Men of the Word' — three sessions through 1 Timothy led by Rex, with breakout discussion circles after each. Friday night brisket cooked on-site by the Scarbrough crew, late-night horseshoes and fire pit; Saturday sunrise fishing on the river for the early risers, group hike at 10, final session and commissioning at 2. Lodge bunks — bring a sleeping bag, pillow, Bible, journal, and a camp chair.",
+      rsvpList: [], notes: "$55/man covers lodging and all meals — cash or check to Mike by Feb 8. Carpool from the church north lot, leaving 2:30 PM Friday. Scholarships quietly available — talk to Rex, nobody stays home over money.", status: "upcoming" },
+  ],
+};
+
 function LGEventsTab({ group }) {
-  const [lgEvents, setLGEvents] = useStored("cos2-lg-events-" + group.id, []);
+  const [lgEvents, setLGEvents] = useStored("cos2-lg-events-v2-" + group.id, LG_EVENT_SEED[group.id] || []);
   const [editingEvent, setEditingEvent] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
   const [filter, setFilter] = useState("all");
