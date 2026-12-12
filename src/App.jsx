@@ -3066,7 +3066,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
 
         {/* Worship attendance — last 6 weeks, most recent first */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Worship Attendance — Last 6 Weeks</div>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Worship — Last 6 Weeks</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 5, fontVariantNumeric: "tabular-nums" }}>
             {WORSHIP_WEEKLY.map(w => (
               <div key={w.date} style={{ display: "grid", gridTemplateColumns: "62px 1fr 48px", gap: 8, alignItems: "baseline" }}>
@@ -3080,7 +3080,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
 
         {/* Life group stats — click a week to break out per group */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Life Group Stats — View by Week</div>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Life Group — Last 6 Weeks</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, fontVariantNumeric: "tabular-nums" }}>
             {LG_WEEKLY.map(w => (
               <div key={w.date} onClick={() => setLgWeek(lgWeek === w.date ? null : w.date)}
