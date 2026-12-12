@@ -3026,7 +3026,7 @@ function HRFile({ member, onClose, onSave, onDelete, colorFor }) {
   );
 }
 
-function HR({ staff, setStaff, title = "Pastors, Elders, and Staff", subtitle = "Click any person to open their file", belongs = null, defaultDept = "" }) {
+function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Click any person to open their file", belongs = null, defaultDept = "" }) {
   const [lgWeek, setLgWeek]         = useState(null); // expanded LG week (date string)
   const [search, setSearch]         = useState("");
   const [filterStatus, setFilter]   = useState("All");
@@ -3756,7 +3756,7 @@ function PrayerPage({ prayerRequests, lifeGroups, goBack }) {
 // ── Sidebar nav ───────────────────────────────────────────────────────────────
 const TABS = [
   { id:"dashboard", label:"Dashboard",      icon:"🏠" },
-  { id:"hr",        label:"Pastors, Elders, and Staff",  icon:"👔" },
+  { id:"hr",        label:"Pastors, Elders & Staff",  icon:"👔" },
   { id:"admin",     label:"Calendar & Events", icon:"📅" },
   { id:"family",     label:"Family Ministries", icon:"⛪" },
   { id:"lifegroups", label:"Life Groups",       icon:"👥" },
@@ -3950,7 +3950,7 @@ export default function NorthPointeApp() {
         {tab === "prayerpage" && <PrayerPage prayerRequests={prayerRequests} lifeGroups={lifeGroups} goBack={() => setTab("dashboard")} />}
         {tab === "events"     && <Administrative events={events} setEvents={setEvents} title="Events" subtitle="All church events — schedule, coordinate & track attendance" />}
         {tab === "finance"   && isLeadership && <Finance transactions={transactions} setTransactions={setTransactions} />}
-        {tab === "hr"        && <HR staff={staff} setStaff={setStaff} title="Pastors, Elders, and Staff" subtitle="Click any person to open their file" />}
+        {tab === "hr"        && <HR staff={staff} setStaff={setStaff} title="Pastors, Elders & Staff" subtitle="Click any person to open their file" />}
         {tab === "pr"        && <PRComms announcements={announcements} setAnnouncements={setAnnouncements} />}
         {tab === "marketing" && <Marketing campaigns={campaigns} setCampaigns={setCampaigns} />}
       </main>
