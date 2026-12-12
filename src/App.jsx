@@ -3028,6 +3028,13 @@ function HRFile({ member, onClose, onSave, onDelete, colorFor }) {
 
 function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Click any person to open their file", belongs = null, defaultDept = "" }) {
   const [lgWeek, setLgWeek]         = useState(null); // expanded LG week (date string)
+  // Panel dates roll with the calendar: row 0 is always the most recent
+  // Sunday (worship, life groups) or Wednesday (student/family ministries)
+  const lastDow = dw => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() - dw + 7) % 7)); return d.toISOString().slice(0, 10); };
+  const weeksBack = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - 7 * n); return d.toISOString().slice(0, 10); };
+  const worshipWeeks = WORSHIP_WEEKLY.map((w, i) => ({ ...w, date: weeksBack(lastDow(0), i) }));
+  const lgWeeks      = LG_WEEKLY.map((w, i) => ({ ...w, date: weeksBack(lastDow(0), i) }));
+  const fmWeeks      = FM_WEEKLY.map((w, i) => ({ ...w, date: weeksBack(lastDow(3), i) }));
   const [search, setSearch]         = useState("");
   const [filterStatus, setFilter]   = useState("All");
   const [selectedId, setSelectedId] = useState(null);
@@ -3068,7 +3075,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
           <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Worship — Last 6 Weeks</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 5, fontVariantNumeric: "tabular-nums" }}>
-            {WORSHIP_WEEKLY.map(w => (
+            {worshipWeeks.map(w => (
               <div key={w.date} style={{ display: "grid", gridTemplateColumns: "62px 1fr 48px", gap: 8, alignItems: "baseline" }}>
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: C.muted }}>{fmtDateShort(w.date)}</span>
                 <span style={{ fontSize: 11.5, color: C.dim, textAlign: "right" }}>{w.s830} + {w.s1100}</span>
@@ -3082,7 +3089,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
           <div style={{ fontSize: 13.5, fontWeight: 800, color: C.text, letterSpacing: "0.02em", marginBottom: 10 }}>Life Group — Last 6 Weeks</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, fontVariantNumeric: "tabular-nums" }}>
-            {LG_WEEKLY.map(w => (
+            {lgWeeks.map(w => (
               <div key={w.date} onClick={() => setLgWeek(lgWeek === w.date ? null : w.date)}
                 style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 8, alignItems: "baseline", cursor: "pointer", padding: "2px 8px", borderRadius: 6, background: lgWeek === w.date ? C.green + "14" : "transparent", border: `1px solid ${lgWeek === w.date ? C.green : "transparent"}` }}>
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: C.muted }}>{fmtDateShort(w.date)}</span>
@@ -3098,7 +3105,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
           <table style={{ borderCollapse: "collapse", fontSize: 12, width: "100%", fontVariantNumeric: "tabular-nums" }}>
             <thead><tr>{["Week","HS","MS","Kids","Pre","Nur","YA"].map(h => <th key={h} style={{ textAlign: h === "Week" ? "left" : "right", color: C.muted, fontWeight: 700, padding: "2px 5px", borderBottom: `1px solid ${C.border}` }}>{h}</th>)}</tr></thead>
             <tbody>
-              {FM_WEEKLY.map(w => (
+              {fmWeeks.map(w => (
                 <tr key={w.date}>
                   <td style={{ color: C.muted, fontWeight: 600, padding: "3px 5px", whiteSpace: "nowrap" }}>{fmtDateShort(w.date)}</td>
                   {[w.hs, w.ms, w.kids, w.pre, w.nur, w.ya].map((v, i) => <td key={i} style={{ textAlign: "right", fontWeight: 700, color: C.text, padding: "3px 5px" }}>{v}</td>)}
@@ -3111,7 +3118,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
 
       {/* Expanded life group week breakout */}
       {lgWeek && (() => {
-        const w = LG_WEEKLY.find(x => x.date === lgWeek);
+        const w = lgWeeks.find(x => x.date === lgWeek);
         if (!w) return null;
         return (
           <div style={{ background: C.card, border: `1px solid ${C.green}44`, borderRadius: 10, padding: 16 }}>
