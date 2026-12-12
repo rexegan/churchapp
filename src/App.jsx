@@ -3639,8 +3639,8 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
 
 
               <Sect t="Church" />
-              <Row label="Life Group" value={<>{famGroup}{famLeaders && <span style={{ color: C.muted }}> — led by <PName name={famLeaders} style={{ fontWeight: 600, color: C.dim }} /></span>}</>} />
-              <Row label="Deacon" value={famDeacon ? <PName name={famDeacon} style={{ fontWeight: 600, color: C.accent }} /> : ""} />
+              <Row label="Life Group Leader" value={famLeaders ? <PName name={famLeaders} style={{ fontWeight: 600, color: C.text }} /> : famGroup} />
+              <Row label="Deacon" value={famDeacon ? <PName name={famDeacon} style={{ fontWeight: 600, color: C.text }} /> : ""} />
               <Row label="Joined Church" value={extra.joinedChurch ? fmtDate(extra.joinedChurch) : (staffHit ? "Staff since " + fmtDate(staffHit.startDate) : "")} />
               {lgMember && <Row label="Joined LifeGroup" value={fmtDate(lgMember.joined)} />}
               {att && <Row label="LG Attendance" value={att.pct + "% · " + (att.consecAbsent > 0 ? att.consecAbsent + " wk absent streak" : "current")} />}
