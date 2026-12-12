@@ -1189,6 +1189,13 @@ function LGJoinedUsTab({ group }) {
 // ── LG Prayer Tab ─────────────────────────────────────────────────────────────
 function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
   const [modal, setModal] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(null); // prayer id with updates panel open
+  const [updateText, setUpdateText] = useState("");
+  function addUpdate(id) {
+    if (!updateText.trim()) return;
+    setPrayerRequests(ps => ps.map(x => x.id === id ? { ...x, status: "Update", updates: [...(x.updates || []), { date: today(), note: updateText.trim() }] } : x));
+    setUpdateText("");
+  }
   const [pform, setPform] = useState({ requester:"", request:"", category:"Health", private:false });
   const statusColor = { Active: C.accent, Ongoing: C.dim, Update: C.gold, Answered: C.green, Praise: C.gold };
   const [lookback, setLookback] = useState(365); // days back from last Sunday
@@ -1283,12 +1290,34 @@ function LGPrayerTab({ group, prayerRequests, setPrayerRequests }) {
                   <div style={{ fontSize: 12, color: C.dim }}>{p.followUpNote}</div>
                 </div>
               )}
-              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                {["Active","Ongoing","Update"].map(s => (
+              <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                {["Active","Ongoing"].map(s => (
                   <button key={s} onClick={() => setPrayerRequests(ps => ps.map(x => x.id === p.id ? { ...x, status: s } : x))}
                     style={{ background: p.status===s?(statusColor[s]+"22"):"transparent", border: `1px solid ${p.status===s?statusColor[s]:C.border}`, color: p.status===s?statusColor[s]:C.muted, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{s}</button>
                 ))}
+                <button onClick={() => { setUpdateOpen(updateOpen === p.id ? null : p.id); setUpdateText(""); }}
+                  style={{ background: "#ffffff", border: `1.5px solid ${C.text}`, color: C.text, borderRadius: 6, padding: "4px 12px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
+                  Update{(p.updates?.length || 0) > 0 ? " (" + p.updates.length + ")" : ""}
+                </button>
               </div>
+
+              {updateOpen === p.id && (
+                <div style={{ marginTop: 10, background: "#ffffff", border: `1px solid ${C.text}33`, borderRadius: 9, padding: "12px 14px" }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: C.text, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Updates</div>
+                  {(p.updates || []).length === 0 && <div style={{ fontSize: 12.5, color: C.muted, fontStyle: "italic", marginBottom: 8 }}>No updates yet.</div>}
+                  {(p.updates || []).map((u, i) => (
+                    <div key={i} style={{ display: "flex", gap: 10, padding: "6px 0", borderBottom: `1px solid ${C.border}` }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: C.muted, whiteSpace: "nowrap" }}>{fmtDate(u.date)}</span>
+                      <span style={{ fontSize: 13, color: C.text, lineHeight: 1.5 }}>{u.note}</span>
+                    </div>
+                  ))}
+                  <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                    <input value={updateText} onChange={e => setUpdateText(e.target.value)} onKeyDown={e => e.key === "Enter" && addUpdate(p.id)}
+                      placeholder="New information…" style={{ ...inputStyle, flex: 1, background: "#fff" }} />
+                    <Btn small color={C.text} onClick={() => addUpdate(p.id)}>Add Update</Btn>
+                  </div>
+                </div>
+              )}
                     </div>
                   ))}
                 </div>
