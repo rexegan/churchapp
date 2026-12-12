@@ -3573,15 +3573,18 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
       if ((a.memberList || []).some(n => norm(typeof n === "object" ? n.name : n) === key)) { studentArea = a.name; break; }
     }
   }
-  // Family connection: surname maps consistently to a life group, whose deacon shepherds them
-  let famGroup = null, famDeacon = null;
-  if (studentArea) {
+  // Every person at NorthPointe ties to a life group and a deacon. Real roster
+  // membership wins; otherwise the family surname maps consistently to a group.
+  let famGroup = null;
+  if (lgGroup) famGroup = lgGroup.name;
+  else {
     const surname = name.trim().split(" ").slice(-1)[0].toLowerCase();
     let h = 0; for (const ch of surname) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const lgNames = Object.keys(GROUP_DEACON);
     famGroup = lgNames[h % lgNames.length];
-    famDeacon = GROUP_DEACON[famGroup];
   }
+  const famDeacon = GROUP_DEACON[famGroup] || null;
+  const famLeaders = SEED_LIFE_GROUPS.find(g => g.name === famGroup)?.leader || null;
   const att = lgMember ? LG_ATTENDANCE[String(lgMember.id)] : null;
 
   const cell    = extra.cell    || lgMember?.phone || staffHit?.phone || deaconHit?.phone || studentHit?.phone || "";
@@ -3633,10 +3636,11 @@ function PersonCardModal({ name, lifeGroups, staff, deacons, extras, onSaveExtra
               <Row label="Anniversary" value={extra.anniversary ? fmtDate(extra.anniversary) : ""} />
               {studentHit?.grade && <Row label={studentArea === "Young Adults" ? "School / Work" : "School / Grade"} value={studentHit.grade} />}
               {studentHit?.parents && <Row label="Parents" value={studentHit.parents} />}
-              {famDeacon && <Row label="Deacon" value={<PName name={famDeacon} style={{ fontWeight: 600, color: C.accent }} />} />}
-              {famGroup && <Row label="Life Group" value={famGroup} />}
+
 
               <Sect t="Church" />
+              <Row label="Life Group" value={<>{famGroup}{famLeaders && <span style={{ color: C.muted }}> — led by <PName name={famLeaders} style={{ fontWeight: 600, color: C.dim }} /></span>}</>} />
+              <Row label="Deacon" value={famDeacon ? <PName name={famDeacon} style={{ fontWeight: 600, color: C.accent }} /> : ""} />
               <Row label="Joined Church" value={extra.joinedChurch ? fmtDate(extra.joinedChurch) : (staffHit ? "Staff since " + fmtDate(staffHit.startDate) : "")} />
               {lgMember && <Row label="Joined LifeGroup" value={fmtDate(lgMember.joined)} />}
               {att && <Row label="LG Attendance" value={att.pct + "% · " + (att.consecAbsent > 0 ? att.consecAbsent + " wk absent streak" : "current")} />}
