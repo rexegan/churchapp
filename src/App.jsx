@@ -1051,11 +1051,71 @@ const LG_VISITOR_SEED = {
   ],
 };
 
+function VisitorCard({ visitor, group, onClose }) {
+  const deacon = GROUP_DEACON[group.name];
+  const surname = (visitor.name || "").replace(/^.*& /, "").trim().split(" ").slice(-1)[0].toLowerCase();
+
+  // Scan every church list for people sharing the visitor's family name
+  const matches = [];
+  for (const g of SEED_LIFE_GROUPS) for (const m of g.members)
+    if (m.name.toLowerCase().endsWith(" " + surname)) matches.push({ name: m.name, where: g.name });
+  for (const s of SEED_STAFF) if (s.name.toLowerCase().endsWith(" " + surname)) matches.push({ name: s.name, where: "Staff — " + s.role });
+  for (const d of SEED_DEACONS) if (d.name.toLowerCase().endsWith(" " + surname)) matches.push({ name: d.name, where: "Deacon · Team " + d.team });
+  for (const [aid, label] of [["high", "High School"], ["middle", "Middle School"], ["college", "Young Adults"]])
+    for (const p of (MINISTRY_ROSTERS[aid] || [])) if (p.name.toLowerCase().endsWith(" " + surname)) matches.push({ name: p.name, where: label });
+
+  const Sect = ({ t }) => <div style={{ fontSize: 12, fontWeight: 700, color: C.text, textTransform: "uppercase", letterSpacing: "0.09em", marginTop: 16, marginBottom: 8 }}>{t}</div>;
+  const Row = ({ l, v }) => (
+    <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 8, padding: "6px 0", borderBottom: `1px solid ${C.border}` }}>
+      <span style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em", paddingTop: 2 }}>{l}</span>
+      <span style={{ fontSize: 13.5, color: v ? C.text : C.muted }}>{v || "—"}</span>
+    </div>
+  );
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#000b", zIndex: 1200, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "24px 16px", overflowY: "auto" }}
+      onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, width: "100%", maxWidth: 560, boxShadow: "0 20px 60px rgba(0,0,0,0.20)" }}>
+        <div style={{ background: C.accent + "10", borderBottom: `1px solid ${C.accent}33`, borderRadius: "12px 12px 0 0", padding: "16px 22px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: C.text }}>{visitor.name}</div>
+            <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2 }}>Visitor · first logged {fmtDate(visitor.date)} · {group.name}</div>
+          </div>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: C.muted, fontSize: 20, cursor: "pointer" }}>×</button>
+        </div>
+        <div style={{ padding: "12px 22px 22px" }}>
+          <Sect t="Contact" />
+          <Row l="Phone" v={visitor.phone ? fmtPhone(visitor.phone) : ""} />
+          <Row l="Email" v={visitor.email} />
+
+          <Sect t="How They're Connected" />
+          <Row l="Invited By" v={visitor.invitedBy ? <PName name={visitor.invitedBy} style={{ fontWeight: 700, color: C.accent }} /> : ""} />
+          <Row l="Connection" v={visitor.connection} />
+          <Row l="Life Group" v={group.name} />
+          <Row l="Connected Deacon" v={deacon ? <><PName name={deacon} style={{ fontWeight: 700, color: C.gold }} /><span style={{ color: C.muted }}> — shepherds {group.name} families</span></> : ""} />
+
+          <Sect t={"Other NorthPointe Connections (" + matches.length + ")"} />
+          {matches.length === 0 && <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No other members found with the {surname.charAt(0).toUpperCase() + surname.slice(1)} family name.</div>}
+          {matches.map((m, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 12px", background: C.bg, borderRadius: 8, border: `1px solid ${C.border}`, marginBottom: 5 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}><PName name={m.name} /></span>
+              <Badge label={m.where} color={C.purple} />
+            </div>
+          ))}
+
+          {visitor.notes && (<><Sect t="Notes" /><div style={{ fontSize: 13.5, color: C.text, background: C.bg, borderRadius: 8, padding: "10px 14px", lineHeight: 1.6 }}>{visitor.notes}</div></>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function LGJoinedUsTab({ group }) {
   const [visitors, setVisitors] = useStored("cos2-lg-visitors-v2-" + group.id, LG_VISITOR_SEED[group.id] || []);
   const emptyVisitor = { name:"", email:"", phone:"", invitedBy:"", connection:"", notes:"", date: today() };
   const [form, setForm] = useState(emptyVisitor);
   const [showForm, setShowForm] = useState(false);
+  const [openVisitor, setOpenVisitor] = useState(null);
 
   function save() {
     if (!form.name.trim()) return;
@@ -1066,6 +1126,7 @@ function LGJoinedUsTab({ group }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {openVisitor && <VisitorCard visitor={openVisitor} group={group} onClose={() => setOpenVisitor(null)} />}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
           <div style={{ fontWeight: 800, color: C.text, fontSize: 16 }}>Visitors</div>
@@ -1101,7 +1162,10 @@ function LGJoinedUsTab({ group }) {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {visitors.map(v => (
-            <div key={v.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 18px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div key={v.id} onClick={() => setOpenVisitor(v)}
+              style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 18px", display: "flex", justifyContent: "space-between", alignItems: "flex-start", cursor: "pointer", transition: "border-color .15s" }}
+              onMouseEnter={e => e.currentTarget.style.borderColor = C.accent}
+              onMouseLeave={e => e.currentTarget.style.borderColor = C.border}>
               <div>
                 <div style={{ fontWeight: 700, color: C.text, fontSize: 15 }}><PName name={v.name} /></div>
                 {v.email && <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{v.email}</div>}
