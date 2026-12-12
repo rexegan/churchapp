@@ -971,8 +971,15 @@ function LGDeepDiveTab({ group }) {
 }
 
 // ── LG Today (live attendance marking) ───────────────────────────────────────
+// Most recent Sunday (today if it is Sunday)
+const lastSunday = () => { const d = new Date(); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
+
 function LGTodayTab({ group }) {
-  const [session, setSession] = useStored("cos2-lg-today-" + group.id, { date: today(), present: [], notes: "" });
+  const [session, setSession] = useStored("cos2-lg-today-" + group.id, { date: lastSunday(), present: [], notes: "" });
+  // A stale saved date with no attendance marked rolls forward to this past Sunday
+  useEffect(() => {
+    setSession(s => (s.present.length === 0 && s.date !== lastSunday()) ? { ...s, date: lastSunday() } : s);
+  }, [group.id]);
   const [saved, setSaved] = useState(false);
 
   const toggle = id => { setSession(s => ({ ...s, present: s.present.includes(id) ? s.present.filter(x => x !== id) : [...s.present, id] })); setSaved(false); };
