@@ -1875,6 +1875,13 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
   const [memberDetail, setMemberDetail] = useState(null);
   const [meetingDetail, setMeetingDetail] = useState(null);
   const [filterAbsent, setFilterAbsent] = useState("all"); // all | at-risk | perfect
+  const headerRef = useRef(null);
+
+  // When switching sub-tabs, slide the group header to the top of the viewport
+  const goTab = (t) => {
+    setLgTab(t);
+    setTimeout(() => headerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
 
   const group = lifeGroups.find(g => g.id === selectedGroup);
   // Only Russell LifeGroup (id=1) has full attendance tracking
@@ -1926,7 +1933,7 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
         {group && (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
             {/* Group header */}
-            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "16px 20px" }}>
+            <div ref={headerRef} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: "16px 20px", scrollMarginTop: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <h3 style={{ fontWeight: 700, color: C.text, fontSize: 18, margin: 0 }}>{group.name}</h3>
@@ -1947,12 +1954,12 @@ function LifeGroupsView({ lifeGroups, prayerRequests, setPrayerRequests }) {
                 ? ["quick view","lg today","deep dive","roster","list pull","visitors","follow-up","prayer","events","teaching","attendance"]
                 : ["roster","list pull","events","teaching"]
               ).map(t => (
-                <button key={t} onClick={() => setLgTab(t)} style={{ background: lgTab===t?C.accent:C.card, color: lgTab===t?"#fff":C.muted, border: `1px solid ${lgTab===t?C.accent:C.border}`, borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t.startsWith("lg ") ? "LG" + t.slice(2) : t === "prayer" ? "prayer requests" : t}</button>
+                <button key={t} onClick={() => goTab(t)} style={{ background: lgTab===t?C.accent:C.card, color: lgTab===t?"#fff":C.muted, border: `1px solid ${lgTab===t?C.accent:C.border}`, borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{t.startsWith("lg ") ? "LG" + t.slice(2) : t === "prayer" ? "prayer requests" : t}</button>
               ))}
             </div>
 
             {/* ── Quick View tab ── */}
-            {lgTab === "quick view" && hasTracking && <LGQuickView group={group} prayerRequests={prayerRequests} meetings={LG_MEETINGS} onNavigate={setLgTab} />}
+            {lgTab === "quick view" && hasTracking && <LGQuickView group={group} prayerRequests={prayerRequests} meetings={LG_MEETINGS} onNavigate={goTab} />}
 
             {/* ── LG Today tab ── */}
             {lgTab === "lg today" && hasTracking && <LGTodayTab group={group} />}
