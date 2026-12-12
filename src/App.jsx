@@ -852,11 +852,11 @@ function LGDeepDiveTab({ group }) {
   const lastFirst = n => { const p = n.trim().split(" "); return p.slice(-1)[0] + ", " + p.slice(0, -1).join(" "); };
 
   // ── Historical date picker: Year (2016-2026) · Month · Sunday ──
-  const latestMeeting = LG_MEETINGS[LG_MEETINGS.length - 1];
-  const latestDate = latestMeeting?.date || today();
-  const [selYear,  setSelYear]  = useState(+latestDate.slice(0, 4));
-  const [selMonth, setSelMonth] = useState(+latestDate.slice(5, 7)); // 1-12
-  const [selDate,  setSelDate]  = useState(latestDate);
+  // Defaults to the most recent Sunday
+  const prevSunday = (() => { const d = new Date(); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); })();
+  const [selYear,  setSelYear]  = useState(+prevSunday.slice(0, 4));
+  const [selMonth, setSelMonth] = useState(+prevSunday.slice(5, 7)); // 1-12
+  const [selDate,  setSelDate]  = useState(prevSunday);
   const YEARS = Array.from({ length: 11 }, (_, i) => 2026 - i);
   const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const sundaysIn = (y, mo) => {
@@ -867,7 +867,7 @@ function LGDeepDiveTab({ group }) {
     return out;
   };
   const monthSundays = sundaysIn(selYear, selMonth);
-  const activeDate = monthSundays.includes(selDate) ? selDate : (monthSundays[monthSundays.length - 1] || latestDate);
+  const activeDate = monthSundays.includes(selDate) ? selDate : (monthSundays[monthSundays.length - 1] || prevSunday);
 
   // Attendance for any Sunday: real meeting data when it exists, otherwise a
   // stable per-member sample derived from their attendance profile
@@ -889,8 +889,8 @@ function LGDeepDiveTab({ group }) {
     return { pct: r.length ? Math.round(a / r.length * 100) : 0, consecAbsent: c, record: r, attended: a, absent: r.length - a };
   };
 
-  // Live LG Today marks only apply when viewing the newest Sunday
-  const viewingLatest = activeDate === latestDate;
+  // Live LG Today marks only apply when viewing the current (most recent) Sunday
+  const viewingLatest = activeDate === prevSunday;
   const usingToday = viewingLatest && session.present.length > 0;
   const presentIds = usingToday ? session.present : group.members.filter(m => attendedOn(m, activeDate)).map(m => m.id);
   const sourceDate = usingToday ? session.date : activeDate;
