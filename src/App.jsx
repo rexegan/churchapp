@@ -1034,8 +1034,25 @@ function LGTodayTab({ group }) {
 }
 
 // ── LG Joined Us Tab ──────────────────────────────────────────────────────────
+// Seed visitors (sample) — keyed by life group id
+const LG_VISITOR_SEED = {
+  1: [
+    { id: 9101, name: "Dale & Connie Pruett",  email: "dale.pruett@email.com",   phone: "(817) 555-7301", invitedBy: "Shane Hasty",      connection: "Dale works with Shane at Lockheed", notes: "Second visit — asked about membership class.", date: "2026-12-06" },
+    { id: 9102, name: "Marcus Tibbs",          email: "marcus.tibbs@email.com",  phone: "(817) 555-7302", invitedBy: "CJ Newell",        connection: "CJ's neighbor on Caddo Creek Dr", notes: "New to the area from Oklahoma.", date: "2026-12-06" },
+    { id: 9103, name: "Renee Calloway",        email: "renee.calloway@email.com", phone: "(817) 555-7303", invitedBy: "Tonda Palmer",     connection: "Tonda's coworker at the dental office", notes: "Asked for prayer for her mother.", date: "2026-11-29" },
+    { id: 9104, name: "Grant & Lacey Oswald",  email: "grant.oswald@email.com",  phone: "(817) 555-7304", invitedBy: "Ryan Kendrick",    connection: "Ryan's college roommate — just moved to Joshua", notes: "Two kids, 6 and 9 — introduced to Kids ministry.", date: "2026-11-29" },
+    { id: 9105, name: "Pearl Hutchins",        email: "",                        phone: "(817) 555-7305", invitedBy: "Jeanene Russell",  connection: "Jeanene's aunt visiting for the holidays", notes: "In town through January.", date: "2026-11-22" },
+    { id: 9106, name: "Terrence Boyd",         email: "terrence.boyd@email.com", phone: "(817) 555-7306", invitedBy: "John Barnett",     connection: "Plays softball with John", notes: "First time in church in years — very open.", date: "2026-11-22" },
+    { id: 9107, name: "Silvia Marquez",        email: "silvia.marquez@email.com", phone: "(817) 555-7307", invitedBy: "Kathy Aylwin",    connection: "Kathy's physical therapist", notes: "Looking for a women's Bible study.", date: "2026-11-15" },
+    { id: 9108, name: "Buddy & Fran Tillman",  email: "buddy.tillman@email.com", phone: "(817) 555-7308", invitedBy: "Ken Whitaker",     connection: "The Whitakers' longtime friends from Cleburne", notes: "Recently retired, church shopping.", date: "2026-11-15" },
+    { id: 9109, name: "Jamal Weatherspoon",    email: "jamal.w@email.com",       phone: "(817) 555-7309", invitedBy: "Mike Scarbrough",  connection: "Mike's crew — facilities contractor", notes: "Came for the food, stayed for the study!", date: "2026-11-08" },
+    { id: 9110, name: "Annette Grigsby",       email: "annette.grigsby@email.com", phone: "(817) 555-7310", invitedBy: "Pam Swaim",      connection: "Related to the Swaims — Pam's cousin", notes: "Moving to Burleson in the spring.", date: "2026-11-08" },
+    { id: 9111, name: "Cory & Beth Lankford",  email: "cory.lankford@email.com", phone: "(817) 555-7311", invitedBy: "Travis Ellington", connection: "Kids on the same Joshua little-league team", notes: "Asked about student ministry for their 7th grader.", date: "2026-11-01" },
+  ],
+};
+
 function LGJoinedUsTab({ group }) {
-  const [visitors, setVisitors] = useStored("cos2-lg-visitors-" + group.id, []);
+  const [visitors, setVisitors] = useStored("cos2-lg-visitors-v2-" + group.id, LG_VISITOR_SEED[group.id] || []);
   const emptyVisitor = { name:"", email:"", phone:"", invitedBy:"", connection:"", notes:"", date: today() };
   const [form, setForm] = useState(emptyVisitor);
   const [showForm, setShowForm] = useState(false);
