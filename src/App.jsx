@@ -1092,14 +1092,14 @@ function VisitorCard({ visitor, group, onClose }) {
           <Row l="Invited By" v={visitor.invitedBy ? <PName name={visitor.invitedBy} style={{ fontWeight: 700, color: C.accent }} /> : ""} />
           <Row l="Connection" v={visitor.connection} />
           <Row l="Life Group" v={group.name} />
-          <Row l="Connected Deacon" v={deacon ? <PName name={deacon} style={{ fontWeight: 700, color: C.text }} /> : ""} />
+          <Row l="Deacon" v={deacon ? <PName name={deacon} style={{ fontWeight: 700, color: C.text }} /> : ""} />
 
           <Sect t={"Other NorthPointe Connections (" + matches.length + ")"} />
           {matches.length === 0 && <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No other members found with the {surname.charAt(0).toUpperCase() + surname.slice(1)} family name.</div>}
           {matches.map((m, i) => (
             <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 12px", background: C.bg, borderRadius: 8, border: `1px solid ${C.border}`, marginBottom: 5 }}>
               <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}><PName name={m.name} /></span>
-              <Badge label={m.where} color={C.purple} />
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: C.text, flexShrink: 0 }}>{m.where}</span>
             </div>
           ))}
 
