@@ -3285,7 +3285,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
 
       {/* Directory / Team Chat switcher */}
       <div style={{ display: "flex", gap: 6 }}>
-        {[["directory", "Directory"], ["chat", "Team Chat"]].map(([k, lbl]) => (
+        {[["directory", "Team"], ["chat", "Team Chat"]].map(([k, lbl]) => (
           <button key={k} onClick={() => setHrView(k)} style={{ background: hrView === k ? C.accent : C.card, color: hrView === k ? "#fff" : C.muted, border: `1px solid ${hrView === k ? C.accent : C.border}`, borderRadius: 8, padding: "7px 16px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>{lbl}</button>
         ))}
       </div>
