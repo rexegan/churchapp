@@ -385,6 +385,8 @@ function Dashboard({ staff, ministries, transactions, events, campaigns, prayerR
 function Administrative({ events, setEvents, title = "Calendar & Events", subtitle = "Full church calendar — month view, scheduling & coordination" }) {
   const [calView, setCalView] = useState("calendar"); // calendar | list
   const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return [n.getFullYear(), n.getMonth()]; });
+  const [lbYear, setLbYear]   = useState(new Date().getFullYear() - 1); // look back: default last year
+  const [lbMonth, setLbMonth] = useState(new Date().getMonth());
   const [modal, setModal] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
@@ -418,11 +420,63 @@ function Administrative({ events, setEvents, title = "Calendar & Events", subtit
           ))}
         </div>
       </div>
-      <div style={{ display: "flex", gap: 8 }}>
-        {["calendar", "list"].map(v => (
-          <button key={v} onClick={() => setCalView(v)} style={{ background: calView === v ? C.accent : C.card, color: calView === v ? "#fff" : C.muted, border: `1px solid ${calView === v ? C.accent : C.border}`, borderRadius: 8, padding: "7px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{v} view</button>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        {["calendar", "list", "look back"].map(v => (
+          <button key={v} onClick={() => setCalView(v)} style={{ background: calView === v ? C.accent : C.card, color: calView === v ? "#fff" : C.muted, border: `1px solid ${calView === v ? C.accent : C.border}`, borderRadius: 8, padding: "7px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", textTransform: "capitalize" }}>{v === "look back" ? "Look Back" : v + " view"}</button>
         ))}
+        {calView === "look back" && <>
+          <select value={lbYear} onChange={e => setLbYear(+e.target.value)} style={{ ...inputStyle, width: 100 }}>
+            {Array.from({ length: 11 }, (_, i) => new Date().getFullYear() - i).map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <select value={lbMonth} onChange={e => setLbMonth(+e.target.value)} style={{ ...inputStyle, width: 130 }}>
+            {["January","February","March","April","May","June","July","August","September","October","November","December"].map((m, i) => <option key={m} value={i}>{m}</option>)}
+          </select>
+        </>}
       </div>
+
+      {calView === "look back" && (() => {
+        const pfx = `${lbYear}-${String(lbMonth + 1).padStart(2, "0")}`;
+        const real = events.filter(e => e.date.startsWith(pfx)).sort((a, b) => a.date.localeCompare(b.date));
+        // Synthesize a historical sample for past months with nothing stored
+        const nowPfx = today().slice(0, 7);
+        let shown = real, sample = false;
+        if (!real.length && pfx < nowPfx) {
+          sample = true;
+          const days = new Date(lbYear, lbMonth + 1, 0).getDate();
+          shown = [];
+          for (let d = 1; d <= days; d++) {
+            const dt = new Date(lbYear, lbMonth, d), dow = dt.getDay();
+            const iso = `${pfx}-${String(d).padStart(2, "0")}`;
+            if (dow === 0) shown.push({ id: "h" + iso, date: iso, title: "Sunday Worship — 8:30 & 11:00", time: "8:30 AM", location: "Worship Center", type: "Worship", lead: "Landon Dees" });
+            if (dow === 3) shown.push({ id: "hw" + iso, date: iso, title: "Midweek Worship & Students", time: "6:30 PM", location: "Worship Center", type: "Youth", lead: "Landon Wink" });
+            if (dow === 6 && d <= 7) shown.push({ id: "hm" + iso, date: iso, title: "Men's Breakfast & Bible Study", time: "8:00 AM", location: "Fellowship Hall", type: "Bible Study", lead: "Rex Russell" });
+            if (dow === 2 && d > 7 && d <= 14) shown.push({ id: "hd" + iso, date: iso, title: "Deacon Meeting", time: "6:30 PM", location: "Rm 201", type: "Meeting", lead: "Rob Davis" });
+          }
+        }
+        const monthName = new Date(lbYear, lbMonth, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+        return (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+              <span style={{ fontSize: 16, fontWeight: 800, color: C.text }}>{monthName}</span>
+              <span style={{ fontSize: 12.5, color: C.muted }}>{shown.length} event{shown.length !== 1 ? "s" : ""}{sample ? " · Historical sample" : ""}</span>
+            </div>
+            {!shown.length && <div style={{ padding: 26, textAlign: "center", background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, color: C.muted, fontSize: 13.5 }}>No events on record for {monthName}.</div>}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
+              {shown.map(e => (
+                <div key={e.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <Badge label={e.type} color={typeColor[e.type] || C.accent} />
+                    <span style={{ fontSize: 13, color: C.muted }}>{fmtDate(e.date)}</span>
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: 15, color: C.text }}>{e.title}</div>
+                  <div style={{ fontSize: 13, color: C.dim }}>{e.time} · {e.location}</div>
+                  {e.lead && <div style={{ fontSize: 13, color: C.dim }}>Lead: <PName name={e.lead} /></div>}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {calView === "calendar" && (() => {
         const [cy, cm] = calMonth;
