@@ -3999,7 +3999,6 @@ const TABS = [
   { id:"family",     label:"Family Ministries", icon:"⛪" },
   { id:"lifegroups", label:"Life Groups",       icon:"👥" },
   { id:"deacons",    label:"Deacons",           icon:"🤝" },
-  { id:"events",     label:"Events",            icon:"📅" },
   { id:"finance",   label:"Finance",        icon:"💰" },
   { id:"pr",        label:"Outreach & Comms", icon:"📢" },
   { id:"marketing", label:"Messaging",        icon:"📣" },
@@ -4186,7 +4185,6 @@ export default function NorthPointeApp() {
         {tab === "family"     && <FamilyMinistries />}
         {tab === "deacons"    && <Deacons />}
         {tab === "prayerpage" && <PrayerPage prayerRequests={prayerRequests} lifeGroups={lifeGroups} goBack={() => setTab("dashboard")} />}
-        {tab === "events"     && <Administrative events={events} setEvents={setEvents} title="Events" subtitle="All church events — schedule, coordinate & track attendance" />}
         {tab === "finance"   && isLeadership && <Finance transactions={transactions} setTransactions={setTransactions} />}
         {tab === "hr"        && <HR staff={staff} setStaff={setStaff} me={authUser} prayerRequests={prayerRequests} title="Pastors, Elders & Staff" subtitle="Click any person to open their file" />}
         {tab === "pr"        && <PRComms announcements={announcements} setAnnouncements={setAnnouncements} />}
