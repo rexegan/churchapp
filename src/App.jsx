@@ -3206,7 +3206,7 @@ function TeamChat({ me, prayerRequests }) {
             <div style={{ fontSize: 11.5, marginTop: 2, color: channel === c.id ? "#ffffffcc" : C.muted }}>{c.desc}</div>
           </button>
         ))}
-        <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.5, padding: "6px 4px" }}>Messages stay inside NorthPointe — no outside app needed. Prayer Updates fills in automatically from Sunday life group meetings.</div>
+        <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.5, padding: "6px 4px" }}>Messages stay inside NorthPointe — no outside app needed. Prayer Updates fills in automatically from LifeGroup meetings.</div>
       </div>
 
       {/* Messages */}
