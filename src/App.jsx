@@ -3148,8 +3148,8 @@ function HRFile({ member, onClose, onSave, onDelete, colorFor }) {
 const CHAT_CHANNELS = [
   { id: "deacons",  name: "Deacons",            icon: "🤝", desc: "All 4 deacon teams" },
   { id: "staff",    name: "Elders & Staff",     icon: "👔", desc: "Pastors, elders & staff" },
-  { id: "lgleads",  name: "LifeGroup Leaders",  icon: "⛪", desc: "All 9 group leaders" },
-  { id: "prayer",   name: "Prayer Updates",     icon: "🙏", desc: "Live from Sunday life groups" },
+  { id: "lgleads",  name: "LifeGroup Leaders",  icon: "⛪", desc: "All 9 LifeGroups" },
+  { id: "prayer",   name: "Prayer Requests",    icon: "🙏", desc: "From LifeGroups" },
 ];
 const CHAT_SEED = [
   { id: 9401, channel: "staff",   from: "Landon Dees",      date: "2026-12-08", time: "8:12 AM",  text: "Staff meeting moved to 10:00 Tuesday — we'll walk through the Christmas Eve service plan and volunteer coverage." },
@@ -3165,12 +3165,19 @@ const CHAT_SEED = [
   { id: 9422, channel: "lgleads", from: "Rick Barnes",      date: "2026-12-06", time: "12:05 PM", text: "52 for us. Don't forget attendance goes in by Tuesday so the weekly rollup is right." },
   { id: 9423, channel: "lgleads", from: "Shane Hasty",      date: "2026-12-08", time: "7:22 PM",  text: "Game night at our place Friday 1/16 — leaders and spouses welcome too. Ashley's making chili." },
   { id: 9424, channel: "lgleads", from: "John Love",        date: "2026-12-11", time: "9:15 AM",  text: "Anyone have the signup sheet template for the Christmas Breakfast? Want to run one for our class." },
-  { id: 9431, channel: "prayer",  from: "Rex Russell",      date: "2026-12-06", time: "11:55 AM", text: "From Russell LG this morning: pray for the Mercer family traveling over Christmas, and praise — Linda's biopsy came back clear." },
-  { id: 9432, channel: "prayer",  from: "Zac Saathoff",     date: "2026-12-06", time: "12:10 PM", text: "Saathoff LG: the Caldwells asked prayer for their son's deployment; team 3 deacons are following up this week." },
+  { id: 9431, channel: "prayer",  from: "Rex Russell",      date: "2026-12-13", time: "11:35 AM", text: "Russell LifeGroup: pray for the Mercer family traveling over Christmas, and praise — Linda's biopsy came back clear." },
+  { id: 9432, channel: "prayer",  from: "Rick Barnes",      date: "2026-12-13", time: "11:42 AM", text: "Barnes LifeGroup: the Autrys asked prayer for Tom's upcoming knee surgery on the 18th, and for Karen as she cares for her mother." },
+  { id: 9433, channel: "prayer",  from: "Travis Dickinson", date: "2026-12-13", time: "11:48 AM", text: "Dickinson LifeGroup: pray for a young couple in our class walking through a difficult pregnancy — doctors meet with them Tuesday." },
+  { id: 9434, channel: "prayer",  from: "Andy Jennings",    date: "2026-12-13", time: "11:52 AM", text: "Jennings LifeGroup: the Hulcys requested prayer for AJ's grandfather on hospice, and praise — two visitors said they're coming back." },
+  { id: 9435, channel: "prayer",  from: "Paul Keaton",      date: "2026-12-13", time: "11:55 AM", text: "Keaton LifeGroup: pray for the Davidsons' job transition and a move they're weighing after the first of the year." },
+  { id: 9436, channel: "prayer",  from: "John Love",        date: "2026-12-13", time: "12:01 PM", text: "Love LifeGroup: continued prayer for the Grahams in their grief, and for three of our college kids flying home this week." },
+  { id: 9437, channel: "prayer",  from: "Zac Saathoff",     date: "2026-12-13", time: "12:04 PM", text: "Saathoff LifeGroup: the Caldwells asked prayer for their son's deployment; Team 3 deacons are following up this week." },
+  { id: 9438, channel: "prayer",  from: "Drew Smith",       date: "2026-12-13", time: "12:08 PM", text: "Smith LifeGroup: pray for the Nortons' adoption paperwork — home study is Thursday — and for a member starting chemo Monday." },
+  { id: 9439, channel: "prayer",  from: "Richard Snow",     date: "2026-12-13", time: "12:12 PM", text: "Snow LifeGroup: prayer for Brenda's sister after her stroke, and praise for a restored marriage we've prayed over all fall." },
 ];
 function TeamChat({ me, prayerRequests }) {
   const [channel, setChannel]   = useState("staff");
-  const [messages, setMessages] = useStored("cos2-chat-v1", CHAT_SEED);
+  const [messages, setMessages] = useStored("cos2-chat-v2", CHAT_SEED);
   const [draft, setDraft]       = useState("");
   const endRef = useRef(null);
   const ch = CHAT_CHANNELS.find(c => c.id === channel);
@@ -3203,10 +3210,10 @@ function TeamChat({ me, prayerRequests }) {
           <button key={c.id} onClick={() => setChannel(c.id)}
             style={{ textAlign: "left", background: channel === c.id ? C.accent : C.card, color: channel === c.id ? "#fff" : C.text, border: `1px solid ${channel === c.id ? C.accent : C.border}`, borderRadius: 10, padding: "10px 12px", cursor: "pointer" }}>
             <div style={{ fontSize: 13.5, fontWeight: 800 }}><Icon e={c.icon} size={14} /> {c.name}</div>
-            <div style={{ fontSize: 11.5, marginTop: 2, color: channel === c.id ? "#ffffffcc" : C.muted }}>{c.desc}</div>
+            <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 3, color: channel === c.id ? "#ffffff" : C.dim }}>{c.desc}</div>
           </button>
         ))}
-        <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.5, padding: "6px 4px" }}>Messages stay inside NorthPointe — no outside app needed. Prayer Updates fills in automatically from LifeGroup meetings.</div>
+        <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.5, padding: "6px 4px" }}>Messages stay inside NorthPointe — no outside app needed. Prayer Requests fill in automatically from LifeGroup meetings.</div>
       </div>
 
       {/* Messages */}
@@ -3222,7 +3229,7 @@ function TeamChat({ me, prayerRequests }) {
             return (
               <div key={m.id} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "78%" }}>
                 <div style={{ fontSize: 11.5, color: C.muted, marginBottom: 3, textAlign: mine ? "right" : "left" }}>
-                  {m.fromGroup ? <b style={{ color: C.green }}>{m.from} · Sunday update</b> : <PName name={m.from} style={{ fontWeight: 700, color: C.text }} />} · {fmtDate(m.date)}{m.time ? " · " + m.time : ""}
+                  {m.fromGroup ? <b style={{ color: C.green }}>{m.from} · LifeGroup update</b> : <PName name={m.from} style={{ fontWeight: 700, color: C.text }} />} · {fmtDate(m.date)}{m.time ? " · " + m.time : ""}
                 </div>
                 <div style={{ background: mine ? C.accent : m.fromGroup ? C.green + "14" : C.bg, color: mine ? "#fff" : C.text, border: `1px solid ${mine ? C.accent : m.fromGroup ? C.green + "55" : C.border}`, borderRadius: 12, padding: "9px 13px", fontSize: 13.5, lineHeight: 1.5 }}>{m.text}</div>
               </div>
