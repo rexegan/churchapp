@@ -3243,6 +3243,7 @@ function TeamChat({ me, prayerRequests }) {
 function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Click any person to open their file", belongs = null, defaultDept = "", me = null, prayerRequests = [] }) {
   const [hrView, setHrView] = useState("directory"); // directory | chat
   const [lgWeek, setLgWeek]         = useState(null); // expanded LG week (date string)
+  const [lgDetail, setLgDetail]     = useState(null); // { week, group } clicked in the breakout
   // Panel dates roll with the calendar: row 0 is always the most recent
   // Sunday (worship, life groups) or Wednesday (student/family ministries)
   const lastDow = dw => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() - dw + 7) % 7)); return d.toISOString().slice(0, 10); };
@@ -3361,12 +3362,13 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
                   {w.groups.map((g, i) => {
                     const pct = Math.round(g.present / (g.present + g.absent) * 100);
                     return (
-                      <tr key={g.group} style={{ background: i % 2 ? C.bg : C.card, borderTop: `1px solid ${C.border}` }}>
+                      <tr key={g.group} onClick={() => setLgDetail(lgDetail?.group === g.group && lgDetail?.week === w.date ? null : { week: w.date, group: g.group })}
+                        style={{ background: lgDetail?.group === g.group && lgDetail?.week === w.date ? C.accent + "14" : i % 2 ? C.bg : C.card, borderTop: `1px solid ${C.border}`, cursor: "pointer" }}>
                         <td style={{ padding: "7px 12px", fontWeight: 600 }}>{g.group}</td>
                         <td style={{ padding: "7px 12px", textAlign: "right", color: C.green, fontWeight: 700 }}>{g.present}</td>
                         <td style={{ padding: "7px 12px", textAlign: "right", color: g.absent > 3 ? C.red : C.muted, fontWeight: 700 }}>{g.absent}</td>
                         <td style={{ padding: "7px 12px", textAlign: "right", fontWeight: 700, color: pct >= 75 ? C.green : pct >= 55 ? C.gold : C.red }}>{pct}%</td>
-                        <td style={{ padding: "7px 12px", textAlign: "right" }}>{g.prayers}</td>
+                        <td style={{ padding: "7px 12px", textAlign: "right", color: C.accent, fontWeight: 800, textDecoration: "underline" }}>{g.prayers}</td>
                       </tr>
                     );
                   })}
@@ -3380,6 +3382,60 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
                 </tbody>
               </table>
             </div>
+            <div style={{ fontSize: 11.5, color: C.muted, marginTop: 8 }}>Click a life group row to open its detail card for that Sunday</div>
+
+            {lgDetail?.week === w.date && (() => {
+              const g = w.groups.find(x => x.group === lgDetail.group);
+              if (!g) return null;
+              const pct = Math.round(g.present / (g.present + g.absent) * 100);
+              const seedGroup = SEED_LIFE_GROUPS.find(x => x.name === g.group);
+              // Real prayer requests logged for this group that week (Sun–Sat)
+              const wkEnd = (() => { const d = new Date(w.date + "T12:00:00"); d.setDate(d.getDate() + 6); return d.toISOString().slice(0, 10); })();
+              const real = prayerRequests.filter(p => p.group === g.group && p.date >= w.date && p.date <= wkEnd);
+              // Fill to the reported count with a deterministic historical sample
+              const topics = ["healing after surgery", "a job search", "wisdom in a family decision", "a child away at college", "an aging parent's care", "an upcoming medical test", "safe travel over the holidays", "a marriage under strain", "strength during grief", "a neighbor they are witnessing to", "recovery from an injury", "financial provision this month"];
+              const hash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); };
+              const members = seedGroup?.members || [];
+              const sample = [];
+              for (let i = real.length; i < g.prayers; i++) {
+                const hv = hash(g.group + w.date + i);
+                const who = members.length ? members[hv % members.length].name : "A member";
+                sample.push({ id: "s" + i, requester: who, request: "Prayed for " + topics[(hv >> 3) % topics.length] + ".", sample: true });
+              }
+              return (
+                <div style={{ marginTop: 12, background: C.bg, border: `1.5px solid ${C.accent}44`, borderRadius: 10, padding: "14px 16px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                    <div>
+                      <span style={{ fontSize: 14.5, fontWeight: 800, color: C.text }}>{g.group}</span>
+                      <span style={{ fontSize: 12.5, color: C.muted, marginLeft: 10 }}>Sunday {fmtDate(w.date)}{seedGroup ? " · Led by " + seedGroup.leader : ""}</span>
+                    </div>
+                    <button onClick={() => setLgDetail(null)} style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", fontSize: 18 }}>×</button>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 10, marginBottom: 12 }}>
+                    {[["Present", g.present, C.green], ["Absent", g.absent, g.absent > 3 ? C.red : C.muted], ["Attendance", pct + "%", pct >= 75 ? C.green : pct >= 55 ? C.gold : C.red], ["Prayer Requests", g.prayers, C.accent]].map(([l, v, c]) => (
+                      <div key={l} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 9, padding: "9px 12px", textAlign: "center" }}>
+                        <div style={{ fontSize: 17, fontWeight: 800, color: c }}>{v}</div>
+                        <div style={{ fontSize: 11.5, color: C.muted }}>{l}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: C.text, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Prayer Requests — Week of {fmtDate(w.date)}</div>
+                  {g.prayers === 0 && !real.length ? (
+                    <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No prayer requests logged this Sunday.</div>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 220, overflowY: "auto" }}>
+                      {[...real, ...sample].map(p => (
+                        <div key={p.id} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 12px", fontSize: 13, display: "flex", gap: 8, alignItems: "baseline" }}>
+                          <PName name={p.requester} style={{ fontWeight: 700, color: C.text, flexShrink: 0 }} />
+                          <span style={{ color: C.dim }}>{p.request}</span>
+                          {p.sample && <span style={{ marginLeft: "auto", fontSize: 10.5, color: C.muted, fontStyle: "italic", flexShrink: 0 }}>Historical sample</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         );
       })()}
