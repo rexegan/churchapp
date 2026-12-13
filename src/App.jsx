@@ -3089,7 +3089,105 @@ function HRFile({ member, onClose, onSave, onDelete, colorFor }) {
   );
 }
 
-function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Click any person to open their file", belongs = null, defaultDept = "" }) {
+
+/* ── Team Chat — GroupMe-style messaging for staff, elders & deacons ── */
+const CHAT_CHANNELS = [
+  { id: "deacons",  name: "Deacons",            icon: "🤝", desc: "All 4 deacon teams" },
+  { id: "staff",    name: "Elders & Staff",     icon: "👔", desc: "Pastors, elders & staff" },
+  { id: "lgleads",  name: "LifeGroup Leaders",  icon: "⛪", desc: "All 9 group leaders" },
+  { id: "prayer",   name: "Prayer Updates",     icon: "🙏", desc: "Live from Sunday life groups" },
+];
+const CHAT_SEED = [
+  { id: 9401, channel: "staff",   from: "Landon Dees",      date: "2026-12-08", time: "8:12 AM",  text: "Staff meeting moved to 10:00 Tuesday — we'll walk through the Christmas Eve service plan and volunteer coverage." },
+  { id: 9402, channel: "staff",   from: "Allison Harrell",  date: "2026-12-08", time: "8:20 AM",  text: "Got it. Bulletin deadline for Christmas Eve is Wednesday noon — send me any announcements before then." },
+  { id: 9403, channel: "staff",   from: "Landon Wink",      date: "2026-12-09", time: "2:45 PM",  text: "Student ministry Christmas party is Wednesday the 16th. Could use 2 more adult volunteers if anyone's free." },
+  { id: 9404, channel: "staff",   from: "Mike Scarbrough",  date: "2026-12-10", time: "9:05 AM",  text: "I can cover Wednesday, Landon. Count me in." },
+  { id: 9405, channel: "staff",   from: "Jeremy Dooley",    date: "2026-12-11", time: "4:30 PM",  text: "Elder prayer time 8:00 Sunday morning in the conference room before first service. See everyone there." },
+  { id: 9411, channel: "deacons", from: "Rob Davis",        date: "2026-12-07", time: "1:15 PM",  text: "Team 1 — benevolence delivery to the Dunaway family is set for Saturday 10 AM. Need one more truck." },
+  { id: 9412, channel: "deacons", from: "Joel Hulcy",       date: "2026-12-07", time: "1:32 PM",  text: "I've got a truck, Rob. Pick me up list of items beforehand?" },
+  { id: 9413, channel: "deacons", from: "Wayne Boydston",   date: "2026-12-09", time: "7:50 AM",  text: "Team 4 finished widow check-ins this week — 11 of 12 reached. Mrs. Tillman would love visitors; she's recovering well." },
+  { id: 9414, channel: "deacons", from: "Jon Cooper",       date: "2026-12-10", time: "6:10 PM",  text: "Reminder: deacon meeting moved to the 21st because of the Christmas Breakfast. Bring your family care updates." },
+  { id: 9421, channel: "lgleads", from: "Rex Russell",      date: "2026-12-06", time: "11:40 AM", text: "Great morning — 36 in our room today. Starting 1 Timothy next Sunday; outlines are in the Teaching tab if anyone wants to follow along." },
+  { id: 9422, channel: "lgleads", from: "Rick Barnes",      date: "2026-12-06", time: "12:05 PM", text: "52 for us. Don't forget attendance goes in by Tuesday so the weekly rollup is right." },
+  { id: 9423, channel: "lgleads", from: "Shane Hasty",      date: "2026-12-08", time: "7:22 PM",  text: "Game night at our place Friday 1/16 — leaders and spouses welcome too. Ashley's making chili." },
+  { id: 9424, channel: "lgleads", from: "John Love",        date: "2026-12-11", time: "9:15 AM",  text: "Anyone have the signup sheet template for the Christmas Breakfast? Want to run one for our class." },
+  { id: 9431, channel: "prayer",  from: "Rex Russell",      date: "2026-12-06", time: "11:55 AM", text: "From Russell LG this morning: pray for the Mercer family traveling over Christmas, and praise — Linda's biopsy came back clear." },
+  { id: 9432, channel: "prayer",  from: "Zac Saathoff",     date: "2026-12-06", time: "12:10 PM", text: "Saathoff LG: the Caldwells asked prayer for their son's deployment; team 3 deacons are following up this week." },
+];
+function TeamChat({ me, prayerRequests }) {
+  const [channel, setChannel]   = useState("staff");
+  const [messages, setMessages] = useStored("cos2-chat-v1", CHAT_SEED);
+  const [draft, setDraft]       = useState("");
+  const endRef = useRef(null);
+  const ch = CHAT_CHANNELS.find(c => c.id === channel);
+
+  // Prayer Updates channel also pulls in updates posted from Sunday life group meetings
+  const prayerFeed = channel !== "prayer" ? [] : (prayerRequests || []).flatMap(p =>
+    (p.updates || []).map((u, i) => ({
+      id: "pr-" + p.id + "-" + i, channel: "prayer", from: p.group || "LifeGroup",
+      date: u.date, time: "", fromGroup: true,
+      text: "Update on " + (p.private ? "an anonymous request" : p.requester + "'s request") + ": " + u.note,
+    })));
+  const feed = [...messages.filter(m => m.channel === channel), ...prayerFeed]
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); }, [channel, messages.length]);
+
+  function send() {
+    if (!draft.trim()) return;
+    const now = new Date();
+    const hr = now.getHours() % 12 || 12, ap = now.getHours() >= 12 ? "PM" : "AM";
+    setMessages(ms => [...ms, { id: Date.now(), channel, from: me?.name || "Me", date: now.toISOString().slice(0,10), time: hr + ":" + String(now.getMinutes()).padStart(2,"0") + " " + ap, text: draft.trim() }]);
+    setDraft("");
+  }
+
+  return (
+    <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 14, alignItems: "start" }}>
+      {/* Channels */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {CHAT_CHANNELS.map(c => (
+          <button key={c.id} onClick={() => setChannel(c.id)}
+            style={{ textAlign: "left", background: channel === c.id ? C.accent : C.card, color: channel === c.id ? "#fff" : C.text, border: `1px solid ${channel === c.id ? C.accent : C.border}`, borderRadius: 10, padding: "10px 12px", cursor: "pointer" }}>
+            <div style={{ fontSize: 13.5, fontWeight: 800 }}><Icon e={c.icon} size={14} /> {c.name}</div>
+            <div style={{ fontSize: 11.5, marginTop: 2, color: channel === c.id ? "#ffffffcc" : C.muted }}>{c.desc}</div>
+          </button>
+        ))}
+        <div style={{ fontSize: 11.5, color: C.muted, lineHeight: 1.5, padding: "6px 4px" }}>Messages stay inside NorthPointe — no outside app needed. Prayer Updates fills in automatically from Sunday life group meetings.</div>
+      </div>
+
+      {/* Messages */}
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, display: "flex", flexDirection: "column", minHeight: 440 }}>
+        <div style={{ padding: "12px 18px", borderBottom: `1px solid ${C.border}` }}>
+          <span style={{ fontWeight: 800, color: C.text, fontSize: 15 }}>{ch.name}</span>
+          <span style={{ fontSize: 12.5, color: C.muted, marginLeft: 10 }}>{ch.desc}</span>
+        </div>
+        <div style={{ flex: 1, overflowY: "auto", maxHeight: 420, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+          {feed.length === 0 && <div style={{ fontSize: 13, color: C.muted, fontStyle: "italic" }}>No messages yet — start the conversation.</div>}
+          {feed.map(m => {
+            const mine = me?.name && m.from === me.name;
+            return (
+              <div key={m.id} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "78%" }}>
+                <div style={{ fontSize: 11.5, color: C.muted, marginBottom: 3, textAlign: mine ? "right" : "left" }}>
+                  {m.fromGroup ? <b style={{ color: C.green }}>{m.from} · Sunday update</b> : <PName name={m.from} style={{ fontWeight: 700, color: C.text }} />} · {fmtDate(m.date)}{m.time ? " · " + m.time : ""}
+                </div>
+                <div style={{ background: mine ? C.accent : m.fromGroup ? C.green + "14" : C.bg, color: mine ? "#fff" : C.text, border: `1px solid ${mine ? C.accent : m.fromGroup ? C.green + "55" : C.border}`, borderRadius: 12, padding: "9px 13px", fontSize: 13.5, lineHeight: 1.5 }}>{m.text}</div>
+              </div>
+            );
+          })}
+          <div ref={endRef} />
+        </div>
+        <div style={{ display: "flex", gap: 8, padding: "12px 16px", borderTop: `1px solid ${C.border}` }}>
+          <input value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => e.key === "Enter" && send()}
+            placeholder={"Message " + ch.name + "…"} style={{ ...inputStyle, flex: 1 }} />
+          <Btn onClick={send}>Send</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Click any person to open their file", belongs = null, defaultDept = "", me = null, prayerRequests = [] }) {
+  const [hrView, setHrView] = useState("directory"); // directory | chat
   const [lgWeek, setLgWeek]         = useState(null); // expanded LG week (date string)
   // Panel dates roll with the calendar: row 0 is always the most recent
   // Sunday (worship, life groups) or Wednesday (student/family ministries)
@@ -3130,6 +3228,17 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
         <div><h1 style={{ fontSize: 23, fontWeight: 700, color: C.text, letterSpacing: "-0.01em" }}>{title}</h1><p style={{ color: C.muted, marginTop: 4, fontSize: 14.5 }}>{subtitle}</p></div>
         <Btn onClick={() => { setAddForm(empty); setAddModal(true); }}>+ Add Staff</Btn>
       </div>
+
+      {/* Directory / Team Chat switcher */}
+      <div style={{ display: "flex", gap: 6 }}>
+        {[["directory", "Directory"], ["chat", "Team Chat"]].map(([k, lbl]) => (
+          <button key={k} onClick={() => setHrView(k)} style={{ background: hrView === k ? C.accent : C.card, color: hrView === k ? "#fff" : C.muted, border: `1px solid ${hrView === k ? C.accent : C.border}`, borderRadius: 8, padding: "7px 16px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>{lbl}</button>
+        ))}
+      </div>
+
+      {hrView === "chat" && <TeamChat me={me} prayerRequests={prayerRequests} />}
+
+      {hrView === "directory" && <>
 
       <div className="np-2col" style={{ display: "grid", gridTemplateColumns: "200px repeat(3, minmax(0, 1fr))", gap: 12, alignItems: "stretch" }}>
         <StatCard icon="👔" label={title} value={people.length} color={C.accent} onClick={() => setFilter("All")} />
@@ -3312,6 +3421,7 @@ function HR({ staff, setStaff, title = "Pastors, Elders & Staff", subtitle = "Cl
           </div>
         </Modal>
       )}
+      </>}
     </div>
   );
 }
@@ -4024,7 +4134,7 @@ export default function NorthPointeApp() {
         {tab === "prayerpage" && <PrayerPage prayerRequests={prayerRequests} lifeGroups={lifeGroups} goBack={() => setTab("dashboard")} />}
         {tab === "events"     && <Administrative events={events} setEvents={setEvents} title="Events" subtitle="All church events — schedule, coordinate & track attendance" />}
         {tab === "finance"   && isLeadership && <Finance transactions={transactions} setTransactions={setTransactions} />}
-        {tab === "hr"        && <HR staff={staff} setStaff={setStaff} title="Pastors, Elders & Staff" subtitle="Click any person to open their file" />}
+        {tab === "hr"        && <HR staff={staff} setStaff={setStaff} me={authUser} prayerRequests={prayerRequests} title="Pastors, Elders & Staff" subtitle="Click any person to open their file" />}
         {tab === "pr"        && <PRComms announcements={announcements} setAnnouncements={setAnnouncements} />}
         {tab === "marketing" && <Marketing campaigns={campaigns} setCampaigns={setCampaigns} />}
       </main>
